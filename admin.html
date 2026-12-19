@@ -54,7 +54,7 @@
   <!-- ===================================================================== -->
   <!-- 1. LOGIN SCREEN                                                       -->
   <!-- ===================================================================== -->
-  <div id="login-screen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-gray-950 via-gray-900 to-black">
+  <div id="login-screen" class="min-h-dvh flex items-center justify-center p-4 bg-gradient-to-br from-gray-950 via-gray-900 to-black">
     <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl overflow-hidden border border-gray-200">
       <div class="bg-gray-950 px-6 py-6 text-center border-b-4 border-brand">
         <div class="inline-flex items-center gap-2 bg-brand/15 text-brand text-[10px] font-extrabold uppercase tracking-widest px-3 py-1 rounded-full mb-3">
@@ -86,15 +86,15 @@
   <!-- ===================================================================== -->
   <!-- 2. MAIN DASHBOARD APP                                                 -->
   <!-- ===================================================================== -->
-  <div id="dashboard-app" class="hidden min-h-screen flex">
+  <div id="dashboard-app" class="hidden min-h-dvh flex">
 
     <!-- MOBILE SIDEBAR BACKDROP -->
     <div id="sidebar-backdrop" onclick="toggleMobileSidebar(false)" class="fixed inset-0 bg-black/50 z-40 hidden lg:hidden"></div>
 
     <!-- SIDEBAR -->
-    <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-50 h-screen w-64 bg-white border-r border-gray-200 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200">
+    <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-50 h-dvh max-h-dvh w-64 bg-white border-r border-gray-200 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200">
       <!-- Brand -->
-      <div class="h-16 px-5 border-b border-gray-200 flex items-center justify-between">
+      <div class="h-14 shrink-0 px-5 border-b border-gray-200 flex items-center justify-between">
         <div class="flex items-center gap-2.5">
           <div class="w-9 h-9 rounded-xl bg-gray-950 text-white flex items-center justify-center font-black italic text-sm border-b-2 border-brand">2M</div>
           <div>
@@ -106,13 +106,13 @@
       </div>
 
       <!-- Nav Links -->
-      <nav class="flex-1 overflow-y-auto p-3 space-y-1">
-        <p class="px-3 pt-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-gray-400">Utama</p>
-        <button onclick="switchTab('overview')" data-tab="overview" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold text-gray-700 hover:bg-gray-100 transition">
+      <nav class="min-h-0 flex-1 overflow-y-auto p-3 space-y-1">
+        <p class="px-3 pt-1 pb-1 text-[10px] font-bold uppercase tracking-wider text-gray-400">Utama</p>
+        <button onclick="switchTab('overview')" data-tab="overview" class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-semibold text-gray-700 hover:bg-gray-100 transition">
           <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
           Ringkasan
         </button>
-        <button onclick="switchTab('orders')" data-tab="orders" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-semibold text-gray-700 hover:bg-gray-100 transition">
+        <button onclick="switchTab('orders')" data-tab="orders" class="nav-btn w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm font-semibold text-gray-700 hover:bg-gray-100 transition">
           <span class="flex items-center gap-3">
             <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/></svg>
             Pesanan
@@ -120,50 +120,51 @@
           <span id="badge-orders-count" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-50 text-brand">0</span>
         </button>
 
-        <p class="px-3 pt-4 pb-1 text-[10px] font-bold uppercase tracking-wider text-gray-400">Katalog & Gudang</p>
-        <button onclick="switchTab('etalase')" data-tab="etalase" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold text-gray-700 hover:bg-gray-100 transition">
+        <p class="px-3 pt-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-gray-400">Katalog & Gudang</p>
+        <button onclick="switchTab('etalase')" data-tab="etalase" class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-semibold text-gray-700 hover:bg-gray-100 transition">
           <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
           Etalase Produk
         </button>
-        <button onclick="switchTab('stock')" data-tab="stock" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-semibold text-gray-700 hover:bg-gray-100 transition">
+        <button onclick="switchTab('stock')" data-tab="stock" class="nav-btn w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm font-semibold text-gray-700 hover:bg-gray-100 transition">
           <span class="flex items-center gap-3">
             <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
             Stok Stiker
           </span>
           <span id="badge-low-stock" class="hidden text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">!</span>
         </button>
-        <button onclick="switchTab('promo')" data-tab="promo" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold text-gray-700 hover:bg-gray-100 transition">
+        <button onclick="switchTab('promo')" data-tab="promo" class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-semibold text-gray-700 hover:bg-gray-100 transition">
           <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
           Promo & Diskon
         </button>
-        <button onclick="switchTab('categories')" data-tab="categories" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold text-gray-700 hover:bg-gray-100 transition">
+        <button onclick="switchTab('categories')" data-tab="categories" class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-semibold text-gray-700 hover:bg-gray-100 transition">
           <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h7"/></svg>
           Kategori
         </button>
-        <button onclick="switchTab('materials')" data-tab="materials" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold text-gray-700 hover:bg-gray-100 transition">
+        <button onclick="switchTab('materials')" data-tab="materials" class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-semibold text-gray-700 hover:bg-gray-100 transition">
           <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
           Pilihan Bahan
         </button>
 
-        <p class="px-3 pt-4 pb-1 text-[10px] font-bold uppercase tracking-wider text-gray-400">Pengaturan</p>
-        <button onclick="switchTab('profile')" data-tab="profile" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold text-gray-700 hover:bg-gray-100 transition">
+        <p class="px-3 pt-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-gray-400">Pengaturan</p>
+        <button onclick="switchTab('profile')" data-tab="profile" class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-semibold text-gray-700 hover:bg-gray-100 transition">
           <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
           Profil Admin
         </button>
       </nav>
 
-      <!-- Admin Footer -->
-      <div class="p-3 border-t border-gray-200">
-        <div class="flex items-center gap-3 px-2 py-2 rounded-xl bg-gray-50">
-          <div class="w-9 h-9 rounded-full bg-brand text-white flex items-center justify-center font-bold text-xs shrink-0" id="sidebar-avatar">AD</div>
+      <!-- Admin Footer (Always Visible on Mobile & Desktop) -->
+      <div class="shrink-0 p-3 border-t border-gray-200 bg-white space-y-2">
+        <div class="flex items-center gap-2.5 px-2.5 py-2 rounded-xl bg-gray-50">
+          <div class="w-8 h-8 rounded-full bg-brand text-white flex items-center justify-center font-bold text-xs shrink-0" id="sidebar-avatar">AD</div>
           <div class="min-w-0 flex-1">
             <p id="sidebar-username" class="text-xs font-bold text-gray-900 truncate">admin</p>
             <p id="sidebar-email" class="text-[10px] text-gray-500 truncate">admin@2mshoop.id</p>
           </div>
-          <button onclick="handleLogout()" title="Keluar" class="p-1.5 rounded-lg hover:bg-red-50 text-gray-500 hover:text-brand transition">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-          </button>
         </div>
+        <button onclick="handleLogout()" class="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-red-50 hover:bg-brand text-brand hover:text-white text-xs font-bold transition">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          Keluar / Logout
+        </button>
       </div>
     </aside>
 
@@ -426,9 +427,14 @@
         <!-- ======================= TAB: PROFIL ADMIN ======================= -->
         <section id="panel-profile" class="tab-panel hidden">
           <div class="max-w-2xl card p-6 space-y-5">
-            <div>
-              <h3 class="text-base font-extrabold text-gray-900">Profil & Kredensial Admin</h3>
-              <p class="text-xs text-gray-500 mt-0.5">Ubah Nomor WhatsApp, Username, Password, dan Email admin.</p>
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <h3 class="text-base font-extrabold text-gray-900">Profil & Kredensial Admin</h3>
+                <p class="text-xs text-gray-500 mt-0.5">Ubah Nomor WhatsApp, Username, Password, dan Email admin.</p>
+              </div>
+              <button type="button" onclick="handleLogout()" class="px-4 py-2 rounded-xl bg-red-50 hover:bg-brand text-brand hover:text-white text-xs font-bold transition shrink-0">
+                Keluar / Logout
+              </button>
             </div>
             <form onsubmit="handleSaveProfile(event)" class="space-y-4">
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -711,6 +717,7 @@
     }
 
     function handleLogout() {
+      toggleMobileSidebar(false);
       try { sessionStorage.removeItem(KEYS.SESSION); } catch {}
       document.getElementById('dashboard-app').classList.add('hidden');
       document.getElementById('login-screen').classList.remove('hidden');
