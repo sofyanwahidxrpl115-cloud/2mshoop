@@ -769,11 +769,11 @@
           }
           if (Array.isArray(json.categories) && json.categories.length > 0) {
             categories = json.categories;
-            syncCategoriesToSheet();
+            saveLS(KEYS.CATEGORIES, categories);
           }
           if (Array.isArray(json.materials) && json.materials.length > 0) {
             materials = json.materials;
-            syncMaterialsToSheet();
+            saveLS(KEYS.MATERIALS, materials);
           }
           if (Array.isArray(json.stockLogs) && json.stockLogs.length > 0) {
             stockLogs = json.stockLogs;
@@ -781,7 +781,7 @@
           }
           if (json.profile && json.profile.username) {
             adminProfile = { ...DEFAULT_PROFILE, ...adminProfile, ...json.profile };
-            syncProfileToSheet();
+            saveLS(KEYS.PROFILE, adminProfile);
             updateProfileUI();
           }
         }
@@ -798,11 +798,11 @@
       await postSheetAction({ action: 'save_etalase', items: products });
     }
     async function syncCategoriesToSheet() {
-      syncCategoriesToSheet();
+      saveLS(KEYS.CATEGORIES, categories);
       await postSheetAction({ action: 'save_categories', items: categories });
     }
     async function syncMaterialsToSheet() {
-      syncMaterialsToSheet();
+      saveLS(KEYS.MATERIALS, materials);
       await postSheetAction({ action: 'save_materials', items: materials });
     }
     async function syncStockLogsToSheet() {
@@ -810,7 +810,7 @@
       await postSheetAction({ action: 'save_stock_logs', items: stockLogs });
     }
     async function syncProfileToSheet() {
-      syncProfileToSheet();
+      saveLS(KEYS.PROFILE, adminProfile);
       await postSheetAction({ action: 'save_profile', profile: adminProfile });
     }
 
