@@ -48,14 +48,11 @@
     // =========================================================================
     // 1. DATA & KONSTANTA APLIKASI
     // =========================================================================
-    const ORDER_WEBHOOK_URL =
-      'https://script.google.com/macros/s/AKfycbztuDgTRT5eoBx4X-obNNphRMfxDCxcJ3T-8drTApndHTulkptusWcIS_wM-uDQKJZlkw/exec';
-    const ADMIN_WA_NUMBER = '6285875274929';
-
     const STORAGE_KEYS = {
       CART: '2m_shoop_html_cart_v1',
       ORDERS: '2m_shoop_html_orders_v1',
-      PROFILE: '2m_shoop_html_profile_v1'
+      PROFILE: '2m_shoop_html_profile_v1',
+      PRODUCTS: '2m_shoop_html_products_v1'
     };
 
     const PRODUCTS = [
@@ -226,8 +223,7 @@
       selectedCategory: 'Semua',
       selectedMotorFilter: 'Semua',
       activeThumb: 0,
-      selectedMotor: 'NMAX',
-      selectedColor: 'Hitam',
+      selectedMaterial: 'Hologram',
       customName: '',
       cart: [],
       orders: [],
@@ -241,7 +237,6 @@
       qrisSecondsLeft: 299, // 04:59
       paymentProofPreview: null,
       formError: '',
-      isSubmittingOrder: false,
       orderTab: 'Diproses'
     };
 
@@ -275,6 +270,22 @@
       } catch (e) {
         state.profile = { ...INITIAL_PROFILE };
       }
+
+      try {
+        const savedProducts = localStorage.getItem(STORAGE_KEYS.PRODUCTS);
+        if (savedProducts) {
+          const parsedProducts = JSON.parse(savedProducts);
+          if (Array.isArray(parsedProducts) && parsedProducts.length > 0) {
+            PRODUCTS.length = 0;
+            parsedProducts.forEach((p) => {
+              PRODUCTS.push({
+                ...p,
+                materials: Array.isArray(p.materials) && p.materials.length > 0 ? p.materials : ['Hologram', 'Vinyl Anti Air']
+              });
+            });
+          }
+        }
+      } catch (e) {}
 
       state.buyerName = state.profile.name || '';
       state.buyerWa = state.profile.whatsapp || '';
@@ -325,7 +336,7 @@
       banner.classList.remove('hidden');
       banner.classList.add('flex');
       clearTimeout(toastTimeout);
-      toastTimeout = setTimeout(hideToast, 3200);
+      toastTimeout = setTimeout(hideToast, 2600);
     }
 
     function hideToast() {
@@ -333,26 +344,6 @@
       if (!banner) return;
       banner.classList.add('hidden');
       banner.classList.remove('flex');
-    }
-
-    function normalizeWaNumber(wa) {
-      const digits = String(wa || '').replace(/\D/g, '');
-      if (!digits) return ADMIN_WA_NUMBER;
-      if (digits.startsWith('0')) return '62' + digits.slice(1);
-      return digits;
-    }
-
-    async function sendOrderToSheet(payload) {
-      // Google Apps Script Web App biasanya memerlukan text/plain + no-cors untuk menghindari preflight CORS
-      await fetch(ORDER_WEBHOOK_URL, {
-        method: 'POST',
-        mode: 'no-cors',
-        headers: {
-          'Content-Type': 'text/plain;charset=utf-8'
-        },
-        body: JSON.stringify(payload)
-      });
-      return true;
     }
 
     // =========================================================================
@@ -603,8 +594,7 @@
       if (path === '/produk' && productId) {
         state.productId = productId;
         state.activeThumb = 0;
-        state.selectedMotor = 'NMAX';
-        state.selectedColor = 'Hitam';
+        state.selectedMaterial = 'Hologram';
         state.customName = '';
       }
       if (path === '/checkout') {
@@ -662,10 +652,9 @@
       const product = PRODUCTS.find((p) => p.id === productId);
       if (!product) return;
 
-      const motor = useDetailSelection ? state.selectedMotor : 'NMAX';
-      const color = useDetailSelection ? state.selectedColor : 'Hitam';
+      const material = useDetailSelection ? state.selectedMaterial : 'Hologram';
       const cName = useDetailSelection ? state.customName.trim() : '';
-      const key = `${product.id}-${motor}-${color}-${cName}`;
+      const key = `${product.id}-${material}-${cName}`;
 
       const existingIdx = state.cart.findIndex((i) => i.key === key);
       if (existingIdx > -1) {
@@ -678,9 +667,8 @@
           artType: product.artType,
           price: product.price,
           weightGrams: product.weightGrams || 200,
-          motor,
-          color,
-          customName: cName,
+          motor: material,
+          color: material,
           qty: 1
         });
       }
@@ -710,14 +698,14 @@
       if (!product) return;
       const cName = state.customName.trim();
       state.directCheckoutItem = {
-        key: `${product.id}-${state.selectedMotor}-${state.selectedColor}-${cName}`,
+        key: `${product.id}-${state.selectedMaterial}-${cName}`,
         productId: product.id,
         name: product.fullName || product.name,
         artType: product.artType,
         price: product.price,
         weightGrams: product.weightGrams || 200,
-        motor: state.selectedMotor,
-        color: state.selectedColor,
+        motor: state.selectedMaterial,
+        color: state.selectedMaterial,
         customName: cName,
         qty: 1
       };
@@ -751,10 +739,8 @@
       renderApp();
     }
 
-    async function submitCheckoutForm(e) {
+    function submitCheckoutForm(e) {
       e.preventDefault();
-      if (state.isSubmittingOrder) return;
-
       const nameInput = document.getElementById('chk-name');
       const waInput = document.getElementById('chk-wa');
       const addrInput = document.getElementById('chk-address');
@@ -775,10 +761,6 @@
         return;
       }
 
-      state.isSubmittingOrder = true;
-      state.formError = '';
-      renderApp();
-
       const subtotal = items.reduce((s, i) => s + i.price * i.qty, 0);
       const shipping = SHIPPING_OPTIONS.find((s) => s.id === state.shippingId) || SHIPPING_OPTIONS[0];
       const total = subtotal + shipping.cost;
@@ -786,35 +768,9 @@
       const now = new Date();
       const dateStr = now.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
       const timeStr = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-      const orderId = '2M' + Math.floor(10000000 + Math.random() * 90000000);
-
-      const motorSummary = items.map((it) => it.motor).filter(Boolean).join(', ');
-      const productSummary = items
-        .map((it) => `${it.name} (${it.motor}, ${it.color}) x${it.qty}`)
-        .join(', ');
-      const customNameSummary = items
-        .map((it) => it.customName)
-        .filter(Boolean)
-        .join(', ');
-
-      const payload = {
-          order_id: orderId,
-          nama: state.buyerName,
-          wa: state.buyerWa,
-          motor: motorSummary,
-          produk: productSummary,
-          custom_nama: customNameSummary,
-          customNama: customNameSummary,
-          'custom nama': customNameSummary,
-          total: total,
-          bukti: state.paymentProofPreview || '',
-          alamat: state.buyerAddress,
-          pengiriman: shipping.label,
-          pembayaran: state.paymentMethod
-        };
 
       const newOrder = {
-        id: orderId,
+        id: '2M' + Math.floor(10000000 + Math.random() * 90000000),
         createdAt: `${dateStr}, ${timeStr}`,
         stepTimestamps: [
           `${dateStr} • ${timeStr}`,
@@ -834,16 +790,8 @@
         shippingCost: shipping.cost,
         total,
         status: 'Diproses',
-        stepIndex: 2
+        stepIndex: 2 // Masuk tahap "3. Sedang Dicetak" sesuai referensi
       };
-
-      let sheetSaved = false;
-      try {
-        sheetSaved = await sendOrderToSheet(payload);
-      } catch (err) {
-        console.error('Gagal kirim order ke Google Sheets:', err);
-        sheetSaved = false;
-      }
 
       state.orders.unshift(newOrder);
       saveOrders();
@@ -855,25 +803,9 @@
       state.directCheckoutItem = null;
       state.paymentProofPreview = null;
       state.formError = '';
-      state.isSubmittingOrder = false;
       state.orderTab = 'Diproses';
 
-      const waLines = [
-        `Halo Admin 2M SHOOP, saya mau order:`,
-        `ID: ${orderId}`,
-        `Nama: ${state.buyerName}`,
-        `WA: ${state.buyerWa}`,
-        `Motor: ${motorSummary}`,
-        `Produk: ${productSummary}`,
-        `Custom Nama: ${customNameSummary || '-'}`,
-        `Pengiriman: ${shipping.label}`,
-        `Pembayaran: ${state.paymentMethod}`,
-        `Total: ${formatRupiah(total)}`
-      ];
-      const waUrl = `https://wa.me/${normalizeWaNumber(ADMIN_WA_NUMBER)}?text=${encodeURIComponent(waLines.join('\n'))}`;
-      window.open(waUrl, '_blank', 'noopener,noreferrer');
-
-      showToast(sheetSaved ? 'Order Berhasil Disimpan' : 'Order tersimpan lokal (cek koneksi webhook)');
+      showToast('Pembayaran dikonfirmasi! Stiker lu langsung dicetak ⚡');
       navigateTo('/pesanan');
     }
 
@@ -1024,7 +956,7 @@
           <article class="bg-white rounded-2xl border-2 border-black overflow-hidden transition-transform">
             <div class="p-3.5 flex gap-3.5">
               <div onclick="navigateTo('/produk', '${product.id}')" class="w-28 h-28 rounded-xl border-2 border-black bg-white overflow-hidden shrink-0 cursor-pointer relative">
-                ${getProductArtworkSVG(product.artType, 0)}
+                ${product.imageUrl ? `<img src="${escapeHtml(product.imageUrl)}" alt="${escapeHtml(product.name)}" class="w-full h-full object-cover" />` : getProductArtworkSVG(product.artType, 0)}
                 <span class="absolute top-1.5 left-1.5 bg-white text-black text-[9px] font-black uppercase px-1.5 py-0.5 rounded border border-black">${product.category}</span>
               </div>
               <div class="flex-1 min-w-0 flex flex-col justify-between">
@@ -1258,7 +1190,7 @@
           <!-- Main Image + 3 Interactive Thumbnails -->
           <div class="bg-white rounded-2xl border-2 border-black p-3 space-y-2.5">
             <div class="h-56 rounded-xl border-2 border-black overflow-hidden bg-white">
-              ${getProductArtworkSVG(product.artType, state.activeThumb)}
+              ${product.imageUrl && state.activeThumb === 0 ? `<img src="${escapeHtml(product.imageUrl)}" alt="${escapeHtml(product.name)}" class="w-full h-full object-cover" />` : getProductArtworkSVG(product.artType, state.activeThumb)}
             </div>
             <div class="grid grid-cols-3 gap-2.5">
               ${[0, 1, 2]
@@ -1287,44 +1219,16 @@
             <p class="text-xs text-gray-700 leading-relaxed mt-3 pt-3 border-t-2 border-black">${escapeHtml(product.description)}</p>
           </div>
 
-          <!-- Pilih Motor (Tombol Kotak) -->
+          <!-- Pilihan Bahan (Hologram / Vinyl Anti Air) -->
           <div class="bg-white rounded-2xl border-2 border-black p-4">
-            <p class="text-xs font-black uppercase mb-2.5">Pilih Motor: <span class="text-[#E60023]">${state.selectedMotor}</span></p>
-            <div class="grid grid-cols-3 gap-2">
-              ${product.motors
+            <p class="text-xs font-black uppercase mb-2.5">Pilihan Bahan: <span class="text-[#E60023]">${state.selectedMaterial}</span></p>
+            <div class="grid grid-cols-2 gap-2.5">
+              ${(product.materials || ['Hologram', 'Vinyl Anti Air'])
                 .map(
-                  (motor) => `
-                <button type="button" onclick="state.selectedMotor = '${motor}'; renderApp();" class="py-2.5 px-2 rounded-xl text-xs font-black border-2 border-black transition-all ${state.selectedMotor === motor ? 'bg-[#E60023] text-white' : 'bg-white text-black'}">${motor}</button>
+                  (mat) => `
+                <button type="button" onclick="state.selectedMaterial = '${mat}'; renderApp();" class="py-2.5 px-3 rounded-xl text-xs font-black border-2 border-black transition-all ${state.selectedMaterial === mat ? 'bg-[#E60023] text-white' : 'bg-white text-black'}">${mat}</button>
               `
                 )
-                .join('')}
-            </div>
-          </div>
-
-          <!-- Pilih Warna (Lingkaran) -->
-          <div class="bg-white rounded-2xl border-2 border-black p-4">
-            <p class="text-xs font-black uppercase mb-2.5">Pilih Warna: <span class="text-[#E60023]">${state.selectedColor}</span></p>
-            <div class="grid grid-cols-4 gap-2">
-              ${product.colors
-                .map((color) => {
-                  const active = state.selectedColor === color;
-                  const circleCls =
-                    color === 'Hitam'
-                      ? 'bg-black text-white border-black'
-                      : color === 'Merah'
-                      ? 'bg-[#E60023] text-white border-black'
-                      : color === 'Putih'
-                      ? 'bg-white text-black border-black'
-                      : 'bg-white text-black border-black border-dashed';
-                  return `
-                    <button type="button" onclick="state.selectedColor = '${color}'; renderApp();" class="py-2.5 px-1 rounded-xl border-2 flex flex-col items-center gap-1.5 ${active ? 'border-black bg-gray-100' : 'border-gray-300 bg-white'}">
-                      <span class="w-7 h-7 rounded-full border-2 flex items-center justify-center text-[10px] font-black ${circleCls}">
-                        ${active ? '✓' : color === 'Biru' ? 'B' : ''}
-                      </span>
-                      <span class="text-[11px] font-black text-black">${color}</span>
-                    </button>
-                  `;
-                })
                 .join('')}
             </div>
           </div>
@@ -1572,14 +1476,8 @@
               }
             </section>
 
-            <button type="submit" ${state.isSubmittingOrder ? 'disabled' : ''} class="w-full py-4 bg-[#E60023] hover:bg-[#c8001e] disabled:opacity-60 text-white font-black italic text-sm uppercase tracking-wider rounded-xl border-2 border-black active:scale-95 transition-all">
-              ${
-                state.isSubmittingOrder
-                  ? 'MENGIRIM ORDER...'
-                  : state.paymentMethod === 'QRIS'
-                  ? 'SAYA SUDAH BAYAR & ORDER WA →'
-                  : 'KONFIRMASI ORDER & WA →'
-              }
+            <button type="submit" class="w-full py-4 bg-[#E60023] hover:bg-[#c8001e] text-white font-black italic text-sm uppercase tracking-wider rounded-xl border-2 border-black active:scale-95 transition-all">
+              ${state.paymentMethod === 'QRIS' ? 'SAYA SUDAH BAYAR' : 'KONFIRMASI PESANAN'}
             </button>
           </form>
         </main>
@@ -1608,7 +1506,7 @@
             </div>
 
             <!-- Comic Speech Bubble Chat Icon -->
-            <a href="https://wa.me/6285875274929?text=Halo%20Admin%202M%20SHOOP%2C%20mau%20tanya%20pesanan%20saya." target="_blank" rel="noopener noreferrer" aria-label="Chat Admin" class="relative mt-0.5 w-10 h-10 rounded-full bg-black text-white flex items-center justify-center border-2 border-black hover:bg-[#E60023] transition-colors">
+            <a href="https://wa.me/6281234567890?text=Halo%20Admin%202M%20SHOOP%2C%20mau%20tanya%20pesanan%20saya." target="_blank" rel="noopener noreferrer" aria-label="Chat Admin" class="relative mt-0.5 w-10 h-10 rounded-full bg-black text-white flex items-center justify-center border-2 border-black hover:bg-[#E60023] transition-colors">
               <span class="font-black text-xs tracking-widest">•••</span>
               <span class="absolute -top-1 -right-0.5 text-[#E60023] font-black text-xs leading-none">//</span>
             </a>
@@ -1817,7 +1715,7 @@
 
                           <!-- Bottom Dual Action Buttons -->
                           <div class="grid grid-cols-2 gap-2.5 pt-1">
-                            <a href="https://wa.me/6285875274929?text=${waMsg}" target="_blank" rel="noopener noreferrer" class="py-3 px-3 rounded-xl bg-white text-black font-black text-xs uppercase border-2 border-black hover:bg-gray-100 active:scale-95 transition-all text-center">
+                            <a href="https://wa.me/6281234567890?text=${waMsg}" target="_blank" rel="noopener noreferrer" class="py-3 px-3 rounded-xl bg-white text-black font-black text-xs uppercase border-2 border-black hover:bg-gray-100 active:scale-95 transition-all text-center">
                               💬 CHAT PENJUAL
                             </a>
                             <button type="button" onclick="openOrderDetailModal('${escapeHtml(order.id)}')" class="py-3 px-3 rounded-xl bg-[#E60023] hover:bg-[#c8001e] text-white font-black italic text-xs uppercase border-2 border-black active:scale-95 transition-all">
@@ -1903,7 +1801,7 @@
           <div class="bg-white rounded-2xl border-2 border-black p-4 space-y-2.5">
             <h3 class="text-xs font-black uppercase text-[#E60023]">Workshop Resmi 2M SHOOP Bekasi</h3>
             <p class="text-xs text-gray-700 leading-relaxed">Jl. Raya Perjuangan, Bekasi Utara, Kota Bekasi. Buka setiap hari pukul 09.00 – 21.00 WIB. Bisa langsung pasang di workshop!</p>
-            <a href="https://wa.me/6285875274929?text=Halo%202M%20SHOOP%2C%20saya%20mau%20tanya%20lokasi%20workshop%20Bekasi." target="_blank" rel="noopener noreferrer" class="block text-center w-full py-2.5 rounded-xl border-2 border-black text-xs font-black uppercase hover:bg-black hover:text-white transition-colors">
+            <a href="https://wa.me/6281234567890?text=Halo%202M%20SHOOP%2C%20saya%20mau%20tanya%20lokasi%20workshop%20Bekasi." target="_blank" rel="noopener noreferrer" class="block text-center w-full py-2.5 rounded-xl border-2 border-black text-xs font-black uppercase hover:bg-black hover:text-white transition-colors">
               💬 CHAT WORKSHOP BEKASI
             </a>
           </div>
@@ -1987,10 +1885,52 @@
       renderBottomNav();
     }
 
+    const ETALASE_SHEET_URL =
+      'https://script.google.com/macros/s/AKfycbx4CsnqvNbrI1b9d5MJ2pAJ9GKVJokKIEO5XBkoHELDQXgb1wEIq1sacWbbHmyvJwJ14A/exec';
+
+    async function syncProductsFromSheet() {
+      try {
+        const res = await fetch(ETALASE_SHEET_URL + '&t=' + Date.now(), { method: 'GET', redirect: 'follow' });
+        if (!res.ok) return;
+        const json = await res.json();
+        const rows = Array.isArray(json) ? json : (Array.isArray(json.data) ? json.data : []);
+        if (!rows.length) return;
+
+        const mapped = rows.map((p, idx) => {
+          const mats = Array.isArray(p.materials)
+            ? p.materials
+            : String(p.materials || 'Hologram,Vinyl Anti Air').split(',').map((s) => s.trim()).filter(Boolean);
+          return {
+            id: String(p.id || ('stiker-' + idx)),
+            name: String(p.name || p.fullName || 'Produk 2M SHOOP'),
+            fullName: String(p.fullName || p.name || 'Produk 2M SHOOP'),
+            category: String(p.category || 'Striping'),
+            price: Number(p.price) || 0,
+            originalPrice: Number(p.originalPrice || p.price) || 0,
+            weightGrams: Number(p.weightGrams) || 200,
+            rating: Number(p.rating) || 4.9,
+            sold: Number(p.sold) || 0,
+            artType: String(p.artType || 'nmax-holo'),
+            imageUrl: String(p.imageUrl || ''),
+            description: String(p.description || ''),
+            materials: mats.length > 0 ? mats : ['Hologram', 'Vinyl Anti Air']
+          };
+        });
+
+        PRODUCTS.length = 0;
+        mapped.forEach((item) => PRODUCTS.push(item));
+        try { localStorage.setItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(PRODUCTS)); } catch (e) {}
+        renderApp();
+      } catch (e) {
+        // Tetap pakai localStorage/default jika offline
+      }
+    }
+
     // Boot Application
     window.addEventListener('DOMContentLoaded', () => {
       loadStorage();
       renderApp();
+      syncProductsFromSheet();
     });
   </script>
 </body>
