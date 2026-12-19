@@ -565,10 +565,7 @@
   </div>
 
   <script>
-    // =========================================================================
-    // KONFIGURASI & STORAGE KEYS
-    // =========================================================================
-    const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbx4CsnqvNbrI1b9d5MJ2pAJ9GKVJokKIEO5XBkoHELDQXgb1wEIq1sacWbbHmyvJwJ14A/exec';
+    const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbztuDgTRT5eoBx4X-obNNphRMfxDCxcJ3T-8drTApndHTulkptusWcIS_wM-uDQKJZlkw/exec';
     const KEYS = {
       SESSION: '2m_admin_session_v4',
       PROFILE: '2m_admin_profile_v4',
@@ -616,9 +613,6 @@
     let orderStatusMap = {};
     let stockLogs = [];
 
-    // =========================================================================
-    // HELPERS
-    // =========================================================================
     function showToast(msg, type = 'ok') {
       const box = document.getElementById('toast-box');
       const dot = document.getElementById('toast-dot');
@@ -645,9 +639,9 @@
       return fb;
     }
 
-    // =========================================================================
-    // AUTH
-    // =========================================================================
+    let profileLoadedFromSheet = false;
+    let profileSyncPromise = null;
+
     function loadAllLocal() {
       adminProfile = { ...DEFAULT_PROFILE, ...readLS(KEYS.PROFILE, {}) };
       categories = readLS(KEYS.CATEGORIES, DEFAULT_CATEGORIES);
@@ -663,12 +657,48 @@
       orderStatusMap = readLS(KEYS.ORDER_STATUS, {});
     }
 
-    function handleLogin(e) {
+    async function fetchRemoteProfile() {
+      if (profileSyncPromise) return profileSyncPromise;
+      profileSyncPromise = (async () => {
+        try {
+          const res = await fetch(APPS_SCRIPT_URL + '?action=get_all&t=' + Date.now(), { redirect: 'follow' });
+          if (!res.ok) return null;
+          const json = await res.json();
+          if (json && json.profile && json.profile.username) {
+            const merged = {
+              ...DEFAULT_PROFILE,
+              username: String(json.profile.username || DEFAULT_PROFILE.username),
+              password: String(json.profile.password || DEFAULT_PROFILE.password),
+              wa: String(json.profile.wa ?? DEFAULT_PROFILE.wa),
+              email: String(json.profile.email ?? DEFAULT_PROFILE.email)
+            };
+            adminProfile = merged;
+            saveLS(KEYS.PROFILE, adminProfile);
+            profileLoadedFromSheet = true;
+            return merged;
+          }
+        } catch {}
+        return null;
+      })().finally(() => {
+        profileSyncPromise = null;
+      });
+      return profileSyncPromise;
+    }
+
+    async function handleLogin(e) {
       e.preventDefault();
       loadAllLocal();
       const u = document.getElementById('login-username').value.trim();
       const p = document.getElementById('login-password').value;
       const err = document.getElementById('login-error');
+      const submitBtn = e.target.querySelector('button[type="submit"]');
+
+      if (!profileLoadedFromSheet) {
+        if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Memeriksa kredensial...'; }
+        await fetchRemoteProfile();
+        if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Masuk ke Dashboard'; }
+      }
+
       if (u === adminProfile.username && p === adminProfile.password) {
         err.classList.add('hidden');
         try { sessionStorage.setItem(KEYS.SESSION, '1'); } catch {}
@@ -695,9 +725,6 @@
       syncAllFromSheet();
     }
 
-    // =========================================================================
-    // NAVIGATION
-    // =========================================================================
     const TAB_META = {
       overview: ['Ringkasan Bisnis', 'Pantau performa & kelola seluruh operasional 2M SHOOP'],
       orders: ['Manajemen Pesanan', 'Lihat order masuk & ubah status pesanan customer'],
@@ -727,9 +754,6 @@
       document.getElementById('sidebar-backdrop').classList.toggle('hidden', !open);
     }
 
-    // =========================================================================
-    // SYNC GOOGLE SHEETS (FULL BACKEND v5)
-    // =========================================================================
     async function postSheetAction(payload) {
       try {
         await fetch(APPS_SCRIPT_URL, {
@@ -763,29 +787,17 @@
             };
           }).reverse();
 
-          if (Array.isArray(json.etalase) && json.etalase.length > 0) {
-            products = json.etalase;
-            saveLS(KEYS.ETALASE, products);
-          }
-          if (Array.isArray(json.categories) && json.categories.length > 0) {
-            categories = json.categories;
-            saveLS(KEYS.CATEGORIES, categories);
-          }
-          if (Array.isArray(json.materials) && json.materials.length > 0) {
-            materials = json.materials;
-            saveLS(KEYS.MATERIALS, materials);
-          }
-          if (Array.isArray(json.stockLogs) && json.stockLogs.length > 0) {
-            stockLogs = json.stockLogs;
-            saveLS(KEYS.STOCK_LOGS, stockLogs);
-          }
+          if (Array.isArray(json.etalase) && json.etalase.length > 0) { products = json.etalase; saveLS(KEYS.ETALASE, products); }
+          if (Array.isArray(json.categories) && json.categories.length > 0) { categories = json.categories; saveLS(KEYS.CATEGORIES, categories); }
+          if (Array.isArray(json.materials) && json.materials.length > 0) { materials = json.materials; saveLS(KEYS.MATERIALS, materials); }
+          if (Array.isArray(json.stockLogs) && json.stockLogs.length > 0) { stockLogs = json.stockLogs; saveLS(KEYS.STOCK_LOGS, stockLogs); }
           if (json.profile && json.profile.username) {
             adminProfile = { ...DEFAULT_PROFILE, ...adminProfile, ...json.profile };
             saveLS(KEYS.PROFILE, adminProfile);
             updateProfileUI();
           }
         }
-      } catch (e) {
+      } catch {
         if (orders.length === 0) orders = [];
       } finally {
         icon.classList.remove('animate-spin');
@@ -793,38 +805,14 @@
       }
     }
 
-    async function syncEtalaseToSheet() {
-      saveLS(KEYS.ETALASE, products);
-      await postSheetAction({ action: 'save_etalase', items: products });
-    }
-    async function syncCategoriesToSheet() {
-      saveLS(KEYS.CATEGORIES, categories);
-      await postSheetAction({ action: 'save_categories', items: categories });
-    }
-    async function syncMaterialsToSheet() {
-      saveLS(KEYS.MATERIALS, materials);
-      await postSheetAction({ action: 'save_materials', items: materials });
-    }
-    async function syncStockLogsToSheet() {
-      saveLS(KEYS.STOCK_LOGS, stockLogs);
-      await postSheetAction({ action: 'save_stock_logs', items: stockLogs });
-    }
-    async function syncProfileToSheet() {
-      saveLS(KEYS.PROFILE, adminProfile);
-      await postSheetAction({ action: 'save_profile', profile: adminProfile });
-    }
+    async function syncEtalaseToSheet() { saveLS(KEYS.ETALASE, products); await postSheetAction({ action: 'save_etalase', items: products }); }
+    async function syncCategoriesToSheet() { saveLS(KEYS.CATEGORIES, categories); await postSheetAction({ action: 'save_categories', items: categories }); }
+    async function syncMaterialsToSheet() { saveLS(KEYS.MATERIALS, materials); await postSheetAction({ action: 'save_materials', items: materials }); }
+    async function syncStockLogsToSheet() { saveLS(KEYS.STOCK_LOGS, stockLogs); await postSheetAction({ action: 'save_stock_logs', items: stockLogs }); }
+    async function syncProfileToSheet() { saveLS(KEYS.PROFILE, adminProfile); await postSheetAction({ action: 'save_profile', profile: adminProfile }); }
 
-    // =========================================================================
-    // RENDER ALL
-    // =========================================================================
     function renderAll() {
-      renderOverview();
-      renderOrders();
-      renderEtalase();
-      renderStock();
-      renderPromo();
-      renderCategories();
-      renderMaterials();
+      renderOverview(); renderOrders(); renderEtalase(); renderStock(); renderPromo(); renderCategories(); renderMaterials();
     }
 
     function renderOverview() {
@@ -863,7 +851,6 @@
       `).join('');
     }
 
-    // 3. ORDERS & EDIT STATUS ORDER
     function renderOrders() {
       const q = (document.getElementById('order-search').value || '').toLowerCase();
       const f = document.getElementById('order-filter-status').value;
@@ -881,28 +868,16 @@
         const waDigits = o.wa.replace(/\D/g, '').replace(/^0/, '62');
         return `
           <tr class="hover:bg-gray-50/70">
-            <td class="py-3 px-4">
-              <p class="font-bold text-gray-900">${esc(o.id)}</p>
-              <p class="text-[11px] text-gray-500">${esc(o.tanggal)}</p>
-            </td>
-            <td class="py-3 px-4">
-              <p class="font-bold text-gray-900">${esc(o.nama)}</p>
-              <p class="text-[11px] text-gray-500">${esc(o.wa)}</p>
-            </td>
-            <td class="py-3 px-4">
-              <p class="font-semibold text-gray-800">${esc(o.produk)}</p>
-              <p class="text-[11px] text-gray-500">Motor: ${esc(o.motor)}</p>
-            </td>
+            <td class="py-3 px-4"><p class="font-bold text-gray-900">${esc(o.id)}</p><p class="text-[11px] text-gray-500">${esc(o.tanggal)}</p></td>
+            <td class="py-3 px-4"><p class="font-bold text-gray-900">${esc(o.nama)}</p><p class="text-[11px] text-gray-500">${esc(o.wa)}</p></td>
+            <td class="py-3 px-4"><p class="font-semibold text-gray-800">${esc(o.produk)}</p><p class="text-[11px] text-gray-500">Motor: ${esc(o.motor)}</p></td>
             <td class="py-3 px-4 text-right font-extrabold text-gray-900">${rp(o.total)}</td>
             <td class="py-3 px-4">
-              <select onchange="updateOrderStatus('${esc(o.id)}', this.value)"
-                class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold border border-gray-200 cursor-pointer ${STATUS_COLORS[o.status] || 'bg-gray-100'}">
+              <select onchange="updateOrderStatus('${esc(o.id)}', this.value)" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold border border-gray-200 cursor-pointer ${STATUS_COLORS[o.status] || 'bg-gray-100'}">
                 ${ORDER_STATUSES.map(st => `<option value="${st}" ${o.status === st ? 'selected' : ''}>${st}</option>`).join('')}
               </select>
             </td>
-            <td class="py-3 px-4 text-right">
-              <a href="https://wa.me/${waDigits}" target="_blank" rel="noopener" class="inline-flex px-2.5 py-1.5 rounded-lg bg-gray-900 text-white text-[11px] font-semibold hover:bg-brand transition">WA</a>
-            </td>
+            <td class="py-3 px-4 text-right"><a href="https://wa.me/${waDigits}" target="_blank" rel="noopener" class="inline-flex px-2.5 py-1.5 rounded-lg bg-gray-900 text-white text-[11px] font-semibold hover:bg-brand transition">WA</a></td>
           </tr>
         `;
       }).join('');
@@ -914,12 +889,10 @@
       postSheetAction({ action: 'update_order_status', orderId, status: newStatus });
       const target = orders.find(o => o.id === orderId);
       if (target) target.status = newStatus;
-      renderOverview();
-      renderOrders();
+      renderOverview(); renderOrders();
       showToast(`Status ${orderId} diubah ke "${newStatus}"`);
     }
 
-    // 6. ETALASE PRODUK (EDIT / TAMBAH / HAPUS)
     function renderEtalase() {
       const catSel = document.getElementById('etalase-filter-cat');
       const curCat = catSel.value || 'ALL';
@@ -979,20 +952,15 @@
       document.getElementById('prod-image-url').value = item ? (item.imageUrl || '') : '';
       document.getElementById('prod-desc').value = item ? (item.description || '') : '';
       previewProdImg(item ? (item.imageUrl || '') : '');
-
       const selectedMats = item ? (item.materials || []) : materials.map(m => m.name);
       document.getElementById('prod-materials-checkboxes').innerHTML = materials.map(m => `
         <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-gray-300 text-xs font-semibold cursor-pointer bg-gray-50">
-          <input type="checkbox" class="prod-mat-cb accent-brand" value="${esc(m.name)}" ${selectedMats.includes(m.name) ? 'checked' : ''} />
-          ${esc(m.name)}
+          <input type="checkbox" class="prod-mat-cb accent-brand" value="${esc(m.name)}" ${selectedMats.includes(m.name) ? 'checked' : ''} />${esc(m.name)}
         </label>
       `).join('');
     }
     function closeProductModal() { document.getElementById('product-modal').classList.add('hidden'); }
-    function previewProdImg(url) {
-      const box = document.getElementById('prod-img-preview');
-      box.innerHTML = url ? `<img src="${esc(url)}" class="w-full h-full object-cover" />` : 'Default';
-    }
+    function previewProdImg(url) { document.getElementById('prod-img-preview').innerHTML = url ? `<img src="${esc(url)}" class="w-full h-full object-cover" />` : 'Default'; }
     function handleProdFile(e) {
       const f = e.target.files?.[0];
       if (!f) return;
@@ -1011,63 +979,37 @@
       const imageUrl = document.getElementById('prod-image-url').value.trim();
       const description = document.getElementById('prod-desc').value.trim();
       const mats = [...document.querySelectorAll('.prod-mat-cb:checked')].map(cb => cb.value);
-
-      if (id) {
-        products = products.map(p => p.id === id ? { ...p, name, category, price, originalPrice, stock, imageUrl, description, materials: mats } : p);
-      } else {
-        products.unshift({ id: 'stiker-' + Date.now(), name, category, price, originalPrice, stock, promoLabel: originalPrice > price ? 'PROMO' : '', imageUrl, description, materials: mats });
-      }
-      await syncEtalaseToSheet();
-      closeProductModal();
-      renderAll();
-      showToast('Produk etalase berhasil disimpan!');
+      if (id) products = products.map(p => p.id === id ? { ...p, name, category, price, originalPrice, stock, imageUrl, description, materials: mats } : p);
+      else products.unshift({ id: 'stiker-' + Date.now(), name, category, price, originalPrice, stock, promoLabel: originalPrice > price ? 'PROMO' : '', imageUrl, description, materials: mats });
+      await syncEtalaseToSheet(); closeProductModal(); renderAll(); showToast('Produk etalase berhasil disimpan!');
     }
     async function deleteProduct(id) {
       if (!confirm('Hapus produk ini dari etalase?')) return;
-      products = products.filter(p => p.id !== id);
-      await syncEtalaseToSheet();
-      renderAll();
-      showToast('Produk dihapus dari etalase.');
+      products = products.filter(p => p.id !== id); await syncEtalaseToSheet(); renderAll(); showToast('Produk dihapus dari etalase.');
     }
     async function resetEtalaseDefault() {
       if (!confirm('Reset etalase ke produk default?')) return;
-      products = JSON.parse(JSON.stringify(DEFAULT_PRODUCTS));
-      await syncEtalaseToSheet();
-      renderAll();
-      showToast('Etalase dikembalikan ke default.');
+      products = JSON.parse(JSON.stringify(DEFAULT_PRODUCTS)); await syncEtalaseToSheet(); renderAll(); showToast('Etalase dikembalikan ke default.');
     }
 
-    // 5. PENCATATAN STOK STIKER
     function renderStock() {
       document.getElementById('stock-product-id').innerHTML = products.map(p => `<option value="${esc(p.id)}">${esc(p.name)} (Stok: ${p.stock})</option>`).join('');
       const total = products.reduce((s, p) => s + Number(p.stock || 0), 0);
       const low = products.filter(p => Number(p.stock || 0) <= 10);
       document.getElementById('stock-summary-total').textContent = total + ' pcs';
       document.getElementById('stock-summary-alert').textContent = low.length ? `${low.length} produk stok ≤ 10 pcs (${low.map(l => l.name).slice(0,2).join(', ')})` : 'Semua stok aman';
-
       document.getElementById('stock-current-tbody').innerHTML = products.map(p => `
         <tr class="hover:bg-gray-50">
           <td class="py-2.5 px-4 font-semibold text-gray-800">${esc(p.name)}</td>
-          <td class="py-2.5 px-4 text-right">
-            <span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${p.stock <= 10 ? 'bg-amber-100 text-amber-800' : 'bg-emerald-50 text-emerald-700'}">${p.stock} pcs</span>
-          </td>
+          <td class="py-2.5 px-4 text-right"><span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${p.stock <= 10 ? 'bg-amber-100 text-amber-800' : 'bg-emerald-50 text-emerald-700'}">${p.stock} pcs</span></td>
         </tr>
       `).join('');
-
       const list = document.getElementById('stock-logs-list');
-      if (!stockLogs.length) {
-        list.innerHTML = '<p class="p-6 text-center text-xs text-gray-400">Belum ada riwayat pencatatan stok.</p>';
-        return;
-      }
+      if (!stockLogs.length) { list.innerHTML = '<p class="p-6 text-center text-xs text-gray-400">Belum ada riwayat pencatatan stok.</p>'; return; }
       list.innerHTML = stockLogs.slice(0, 30).map(l => `
         <div class="px-4 py-3 flex items-center justify-between gap-2 text-xs">
-          <div>
-            <p class="font-bold text-gray-800">${esc(l.productName)}</p>
-            <p class="text-[11px] text-gray-500">${esc(l.time)} • ${esc(l.note || '-')}</p>
-          </div>
-          <span class="font-extrabold px-2 py-0.5 rounded-lg ${l.type === 'in' ? 'bg-emerald-50 text-emerald-700' : l.type === 'out' ? 'bg-red-50 text-brand' : 'bg-blue-50 text-blue-700'}">
-            ${l.type === 'in' ? '+' : l.type === 'out' ? '-' : '='}${l.qty} (→ ${l.after})
-          </span>
+          <div><p class="font-bold text-gray-800">${esc(l.productName)}</p><p class="text-[11px] text-gray-500">${esc(l.time)} • ${esc(l.note || '-')}</p></div>
+          <span class="font-extrabold px-2 py-0.5 rounded-lg ${l.type === 'in' ? 'bg-emerald-50 text-emerald-700' : l.type === 'out' ? 'bg-red-50 text-brand' : 'bg-blue-50 text-blue-700'}">${l.type === 'in' ? '+' : l.type === 'out' ? '-' : '='}${l.qty} (→ ${l.after})</span>
         </div>
       `).join('');
     }
@@ -1080,45 +1022,24 @@
       const note = document.getElementById('stock-note').value.trim();
       const prod = products.find(p => p.id === id);
       if (!prod || qty <= 0) return;
-
       if (type === 'in') prod.stock = Number(prod.stock || 0) + qty;
       else if (type === 'out') prod.stock = Math.max(0, Number(prod.stock || 0) - qty);
       else prod.stock = qty;
-
-      stockLogs.unshift({
-        productName: prod.name, type, qty, after: prod.stock, note,
-        time: new Date().toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
-      });
-      syncStockLogsToSheet();
-      syncEtalaseToSheet();
-      e.target.reset();
-      renderAll();
-      showToast(`Stok ${prod.name} diperbarui menjadi ${prod.stock} pcs`);
+      stockLogs.unshift({ productName: prod.name, type, qty, after: prod.stock, note, time: new Date().toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) });
+      syncStockLogsToSheet(); syncEtalaseToSheet(); e.target.reset(); renderAll(); showToast(`Stok ${prod.name} diperbarui menjadi ${prod.stock} pcs`);
     }
-    function clearStockLogs() {
-      if (!confirm('Hapus semua riwayat pencatatan stok?')) return;
-      stockLogs = [];
-      syncStockLogsToSheet();
-      renderStock();
-    }
+    function clearStockLogs() { if (!confirm('Hapus semua riwayat pencatatan stok?')) return; stockLogs = []; syncStockLogsToSheet(); renderStock(); }
 
-    // 7. PROMO & DISKON
     function renderPromo() {
       const promos = products.filter(p => p.originalPrice > p.price);
       const grid = document.getElementById('promo-grid');
-      if (!promos.length) {
-        grid.innerHTML = '<div class="col-span-full card p-8 text-center text-sm text-gray-400">Belum ada barang promo. Klik "+ Tambah Promo" di atas.</div>';
-        return;
-      }
+      if (!promos.length) { grid.innerHTML = '<div class="col-span-full card p-8 text-center text-sm text-gray-400">Belum ada barang promo. Klik "+ Tambah Promo" di atas.</div>'; return; }
       grid.innerHTML = promos.map(p => {
         const pct = p.originalPrice > 0 ? Math.round(((p.originalPrice - p.price) / p.originalPrice) * 100) : 0;
         return `
           <div class="card p-4 flex flex-col justify-between gap-3 border-l-4 border-l-brand">
             <div>
-              <div class="flex items-center justify-between">
-                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-brand text-white">${esc(p.promoLabel || ('DISKON ' + pct + '%'))}</span>
-                <span class="text-xs font-extrabold text-brand">-${pct}%</span>
-              </div>
+              <div class="flex items-center justify-between"><span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-brand text-white">${esc(p.promoLabel || ('DISKON ' + pct + '%'))}</span><span class="text-xs font-extrabold text-brand">-${pct}%</span></div>
               <h4 class="text-sm font-bold text-gray-900 mt-2">${esc(p.name)}</h4>
               <p class="text-xs line-through text-gray-400 mt-1">${rp(p.originalPrice)}</p>
               <p class="text-lg font-black text-brand">${rp(p.price)}</p>
@@ -1136,12 +1057,7 @@
       const sel = document.getElementById('promo-product-id');
       sel.innerHTML = products.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');
       const item = id ? products.find(p => p.id === id) : products[0];
-      if (item) {
-        sel.value = item.id;
-        document.getElementById('promo-normal-price').value = item.originalPrice || item.price;
-        document.getElementById('promo-sale-price').value = item.price;
-        document.getElementById('promo-label').value = item.promoLabel || 'PROMO';
-      }
+      if (item) { sel.value = item.id; document.getElementById('promo-normal-price').value = item.originalPrice || item.price; document.getElementById('promo-sale-price').value = item.price; document.getElementById('promo-label').value = item.promoLabel || 'PROMO'; }
     }
     function closePromoModal() { document.getElementById('promo-modal').classList.add('hidden'); }
     async function handleSavePromo(e) {
@@ -1152,33 +1068,14 @@
       const label = document.getElementById('promo-label').value.trim() || 'PROMO';
       if (sale >= normal) { showToast('Harga promo harus lebih kecil dari harga normal', 'err'); return; }
       products = products.map(p => p.id === id ? { ...p, originalPrice: normal, price: sale, promoLabel: label } : p);
-      await syncEtalaseToSheet();
-      closePromoModal();
-      renderAll();
-      showToast('Promo berhasil diaktifkan!');
+      await syncEtalaseToSheet(); closePromoModal(); renderAll(); showToast('Promo berhasil diaktifkan!');
     }
-    async function removePromo(id) {
-      products = products.map(p => p.id === id ? { ...p, price: p.originalPrice || p.price, promoLabel: '' } : p);
-      await syncEtalaseToSheet();
-      renderAll();
-      showToast('Promo dinonaktifkan.');
-    }
+    async function removePromo(id) { products = products.map(p => p.id === id ? { ...p, price: p.originalPrice || p.price, promoLabel: '' } : p); await syncEtalaseToSheet(); renderAll(); showToast('Promo dinonaktifkan.'); }
 
-    // 1. KATEGORI
     function renderCategories() {
       document.getElementById('categories-tbody').innerHTML = categories.map((c, idx) => {
         const count = products.filter(p => p.category === c.name).length;
-        return `
-          <tr class="hover:bg-gray-50">
-            <td class="py-3 px-4 font-bold text-gray-900">${esc(c.name)}</td>
-            <td class="py-3 px-4 text-gray-500">${esc(c.desc || '-')}</td>
-            <td class="py-3 px-4 font-semibold">${count} produk</td>
-            <td class="py-3 px-4 text-right space-x-2">
-              <button onclick="editCategory(${idx})" class="text-xs font-bold text-gray-700 hover:text-black">Edit</button>
-              <button onclick="deleteCategory(${idx})" class="text-xs font-bold text-brand hover:underline">Hapus</button>
-            </td>
-          </tr>
-        `;
+        return `<tr class="hover:bg-gray-50"><td class="py-3 px-4 font-bold text-gray-900">${esc(c.name)}</td><td class="py-3 px-4 text-gray-500">${esc(c.desc || '-')}</td><td class="py-3 px-4 font-semibold">${count} produk</td><td class="py-3 px-4 text-right space-x-2"><button onclick="editCategory(${idx})" class="text-xs font-bold text-gray-700 hover:text-black">Edit</button><button onclick="deleteCategory(${idx})" class="text-xs font-bold text-brand hover:underline">Hapus</button></td></tr>`;
       }).join('');
     }
     function handleSaveCategory(e) {
@@ -1187,47 +1084,23 @@
       const name = document.getElementById('cat-name-input').value.trim();
       const desc = document.getElementById('cat-desc-input').value.trim();
       if (!name) return;
-      if (idx >= 0) categories[idx] = { name, desc };
-      else categories.push({ name, desc });
-      syncCategoriesToSheet();
-      resetCategoryForm();
-      renderAll();
-      showToast('Kategori disimpan!');
+      if (idx >= 0) categories[idx] = { name, desc }; else categories.push({ name, desc });
+      syncCategoriesToSheet(); resetCategoryForm(); renderAll(); showToast('Kategori disimpan!');
     }
     function editCategory(idx) {
       const c = categories[idx];
-      document.getElementById('cat-edit-index').value = idx;
-      document.getElementById('cat-name-input').value = c.name;
-      document.getElementById('cat-desc-input').value = c.desc || '';
-      document.getElementById('cat-submit-btn').textContent = 'Simpan Perubahan';
-      document.getElementById('cat-cancel-btn').classList.remove('hidden');
+      document.getElementById('cat-edit-index').value = idx; document.getElementById('cat-name-input').value = c.name; document.getElementById('cat-desc-input').value = c.desc || '';
+      document.getElementById('cat-submit-btn').textContent = 'Simpan Perubahan'; document.getElementById('cat-cancel-btn').classList.remove('hidden');
     }
     function resetCategoryForm() {
-      document.getElementById('cat-edit-index').value = -1;
-      document.getElementById('cat-name-input').value = '';
-      document.getElementById('cat-desc-input').value = '';
-      document.getElementById('cat-submit-btn').textContent = '+ Tambah';
-      document.getElementById('cat-cancel-btn').classList.add('hidden');
+      document.getElementById('cat-edit-index').value = -1; document.getElementById('cat-name-input').value = ''; document.getElementById('cat-desc-input').value = '';
+      document.getElementById('cat-submit-btn').textContent = '+ Tambah'; document.getElementById('cat-cancel-btn').classList.add('hidden');
     }
-    function deleteCategory(idx) {
-      if (!confirm('Hapus kategori ini?')) return;
-      categories.splice(idx, 1);
-      syncCategoriesToSheet();
-      renderAll();
-      showToast('Kategori dihapus.');
-    }
+    function deleteCategory(idx) { if (!confirm('Hapus kategori ini?')) return; categories.splice(idx, 1); syncCategoriesToSheet(); renderAll(); showToast('Kategori dihapus.'); }
 
-    // 2. PILIHAN BAHAN
     function renderMaterials() {
       document.getElementById('materials-tbody').innerHTML = materials.map((m, idx) => `
-        <tr class="hover:bg-gray-50">
-          <td class="py-3 px-4 font-bold text-gray-900">${esc(m.name)}</td>
-          <td class="py-3 px-4 font-semibold text-gray-600">${m.extra > 0 ? '+' + rp(m.extra) : 'Gratis (Default)'}</td>
-          <td class="py-3 px-4 text-right space-x-2">
-            <button onclick="editMaterial(${idx})" class="text-xs font-bold text-gray-700 hover:text-black">Edit</button>
-            <button onclick="deleteMaterial(${idx})" class="text-xs font-bold text-brand hover:underline">Hapus</button>
-          </td>
-        </tr>
+        <tr class="hover:bg-gray-50"><td class="py-3 px-4 font-bold text-gray-900">${esc(m.name)}</td><td class="py-3 px-4 font-semibold text-gray-600">${m.extra > 0 ? '+' + rp(m.extra) : 'Gratis (Default)'}</td><td class="py-3 px-4 text-right space-x-2"><button onclick="editMaterial(${idx})" class="text-xs font-bold text-gray-700 hover:text-black">Edit</button><button onclick="deleteMaterial(${idx})" class="text-xs font-bold text-brand hover:underline">Hapus</button></td></tr>
       `).join('');
     }
     function handleSaveMaterial(e) {
@@ -1236,37 +1109,20 @@
       const name = document.getElementById('mat-name-input').value.trim();
       const extra = Number(document.getElementById('mat-extra-input').value) || 0;
       if (!name) return;
-      if (idx >= 0) materials[idx] = { name, extra };
-      else materials.push({ name, extra });
-      syncMaterialsToSheet();
-      resetMaterialForm();
-      renderAll();
-      showToast('Pilihan bahan disimpan!');
+      if (idx >= 0) materials[idx] = { name, extra }; else materials.push({ name, extra });
+      syncMaterialsToSheet(); resetMaterialForm(); renderAll(); showToast('Pilihan bahan disimpan!');
     }
     function editMaterial(idx) {
       const m = materials[idx];
-      document.getElementById('mat-edit-index').value = idx;
-      document.getElementById('mat-name-input').value = m.name;
-      document.getElementById('mat-extra-input').value = m.extra || 0;
-      document.getElementById('mat-submit-btn').textContent = 'Simpan Perubahan';
-      document.getElementById('mat-cancel-btn').classList.remove('hidden');
+      document.getElementById('mat-edit-index').value = idx; document.getElementById('mat-name-input').value = m.name; document.getElementById('mat-extra-input').value = m.extra || 0;
+      document.getElementById('mat-submit-btn').textContent = 'Simpan Perubahan'; document.getElementById('mat-cancel-btn').classList.remove('hidden');
     }
     function resetMaterialForm() {
-      document.getElementById('mat-edit-index').value = -1;
-      document.getElementById('mat-name-input').value = '';
-      document.getElementById('mat-extra-input').value = '';
-      document.getElementById('mat-submit-btn').textContent = '+ Tambah';
-      document.getElementById('mat-cancel-btn').classList.add('hidden');
+      document.getElementById('mat-edit-index').value = -1; document.getElementById('mat-name-input').value = ''; document.getElementById('mat-extra-input').value = '';
+      document.getElementById('mat-submit-btn').textContent = '+ Tambah'; document.getElementById('mat-cancel-btn').classList.add('hidden');
     }
-    function deleteMaterial(idx) {
-      if (!confirm('Hapus pilihan bahan ini?')) return;
-      materials.splice(idx, 1);
-      syncMaterialsToSheet();
-      renderAll();
-      showToast('Pilihan bahan dihapus.');
-    }
+    function deleteMaterial(idx) { if (!confirm('Hapus pilihan bahan ini?')) return; materials.splice(idx, 1); syncMaterialsToSheet(); renderAll(); showToast('Pilihan bahan dihapus.'); }
 
-    // 4. PROFIL ADMIN
     function updateProfileUI() {
       document.getElementById('sidebar-username').textContent = adminProfile.username;
       document.getElementById('sidebar-email').textContent = adminProfile.email;
@@ -1291,11 +1147,10 @@
       showToast('Profil admin berhasil diperbarui!');
     }
 
-    // BOOT
     window.addEventListener('DOMContentLoaded', () => {
-      try {
-        if (sessionStorage.getItem(KEYS.SESSION) === '1') startApp();
-      } catch {}
+      loadAllLocal();
+      fetchRemoteProfile();
+      try { if (sessionStorage.getItem(KEYS.SESSION) === '1') startApp(); } catch {}
     });
   </script>
 </body>
