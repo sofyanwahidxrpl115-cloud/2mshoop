@@ -1,0 +1,1910 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2M SHOOP — Toko Stiker & Striping Motor</title>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif']
+          },
+          colors: {
+            brandRed: '#E60023'
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body class="min-h-screen w-full bg-black text-black font-sans antialiased flex justify-center selection:bg-[#E60023] selection:text-white">
+  <!-- Centered Mobile App Container (max-width 480px) -->
+  <div id="app-shell" class="w-full max-w-[480px] min-h-screen bg-white text-black flex flex-col relative pb-24 shadow-[0_0_45px_rgba(255,255,255,0.12)] overflow-x-hidden">
+    <!-- Toast Notification Container -->
+    <div id="toast-banner" class="hidden fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[90%] max-w-[430px] bg-black text-white px-4 py-3 rounded-xl border-2 border-black shadow-lg items-center justify-between">
+      <span id="toast-text" class="text-xs font-black italic tracking-wide"></span>
+      <button type="button" onclick="hideToast()" class="ml-2 text-white hover:text-[#E60023] font-black text-sm leading-none">✕</button>
+    </div>
+
+    <!-- Dynamic Main View -->
+    <div id="main-view" class="flex-1 flex flex-col"></div>
+
+    <!-- Order Detail Modal Container -->
+    <div id="order-modal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-end sm:items-center justify-center p-0 sm:p-4"></div>
+
+    <!-- Bottom 4-Tab Navigation Bar (Beranda | Kategori | Pesanan | Profil) -->
+    <nav id="bottom-nav" class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[480px] z-40 bg-white border-t-2 border-black grid grid-cols-4 py-2 px-1"></nav>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. DATA & KONSTANTA APLIKASI
+    // =========================================================================
+    const STORAGE_KEYS = {
+      CART: '2m_shoop_html_cart_v1',
+      ORDERS: '2m_shoop_html_orders_v1',
+      PROFILE: '2m_shoop_html_profile_v1'
+    };
+
+    const PRODUCTS = [
+      {
+        id: 'stiker-nmax-hologram',
+        name: 'Stiker NMAX Hologram',
+        fullName: 'Stiker Striping NMAX Hologram',
+        category: 'Striping',
+        price: 75000,
+        originalPrice: 95000,
+        weightGrams: 250,
+        rating: 4.9,
+        sold: 428,
+        artType: 'nmax-holo',
+        description:
+          'Striping full set efek hologram tajem banget pas kena sinar matahari atau lampu sorot. Bahan vinyl premium anti luntur, lem kuat gak ngerusak cat ori motor lu.',
+        motors: ['Beat', 'Vario', 'Aerox', 'NMAX', 'Mio'],
+        colors: ['Hitam', 'Merah', 'Biru', 'Putih']
+      },
+      {
+        id: 'cutting-anime',
+        name: 'Cutting Anime',
+        fullName: 'Cutting Anime Street Racing',
+        category: 'Cutting',
+        price: 45000,
+        originalPrice: 60000,
+        weightGrams: 150,
+        rating: 4.8,
+        sold: 615,
+        artType: 'cutting-anime',
+        description:
+          'Cutting stiker presisi mesin Jepang ala manga street racing. Cocok ditempel di visor, spakbor depan, atau bodi samping biar aura skena makin keluar.',
+        motors: ['Beat', 'Vario', 'Aerox', 'NMAX', 'Mio'],
+        colors: ['Hitam', 'Merah', 'Biru', 'Putih']
+      },
+      {
+        id: 'chrome-samurai',
+        name: 'Chrome Samurai',
+        fullName: 'Chrome Samurai Ronin Edition',
+        category: 'Cutting',
+        price: 65000,
+        originalPrice: 85000,
+        weightGrams: 200,
+        rating: 4.9,
+        sold: 312,
+        artType: 'chrome-samurai',
+        description:
+          'Finishing mirror chrome kilap ekstrem dengan siluet Ronin Jepang. Tahan cuaca panas & hujan deras Bekasi, potongan super rapi tinggal tempel.',
+        motors: ['Beat', 'Vario', 'Aerox', 'NMAX', 'Mio'],
+        colors: ['Hitam', 'Merah', 'Biru', 'Putih']
+      },
+      {
+        id: 'glow-in-the-dark',
+        name: 'Glow In The Dark',
+        fullName: 'Glow In The Dark Night Rider',
+        category: 'Striping',
+        price: 55000,
+        originalPrice: 70000,
+        weightGrams: 220,
+        rating: 4.7,
+        sold: 289,
+        artType: 'glow-dark',
+        description:
+          'Nyala terang pas night ride! Menyerap cahaya siang hari dan berpendar tajam di tempat gelap. Bikin motor lu jadi pusat perhatian pas kopdar malem.',
+        motors: ['Beat', 'Vario', 'Aerox', 'NMAX', 'Mio'],
+        colors: ['Hitam', 'Merah', 'Biru', 'Putih']
+      },
+      {
+        id: 'full-body-vario-dragon',
+        name: 'Full Body Vario Dragon',
+        fullName: 'Full Body Vario Dragon Decal',
+        category: 'Grosir',
+        price: 90000,
+        originalPrice: 120000,
+        weightGrams: 350,
+        rating: 5.0,
+        sold: 194,
+        artType: 'vario-dragon',
+        description:
+          'Decal full body pola naga agresif dengan laminasi glossy/doff tebal. Sudah disesuaikan pola lekukan bodi matic, aman dari goresan ranting & parkiran.',
+        motors: ['Beat', 'Vario', 'Aerox', 'NMAX', 'Mio'],
+        colors: ['Hitam', 'Merah', 'Biru', 'Putih']
+      },
+      {
+        id: 'hologram-neon',
+        name: 'Hologram Neon',
+        fullName: 'Hologram Neon Racing Pack',
+        category: 'Grosir',
+        price: 50000,
+        originalPrice: 65000,
+        weightGrams: 180,
+        rating: 4.8,
+        sold: 530,
+        artType: 'holo-neon',
+        description:
+          'Paket hemat berisi stiker logo sponsor racing & tipografi neon tajam. Cocok buat dijual lagi atau tempel keroyokan di helm, arm, dan bodi motor.',
+        motors: ['Beat', 'Vario', 'Aerox', 'NMAX', 'Mio'],
+        colors: ['Hitam', 'Merah', 'Biru', 'Putih']
+      }
+    ];
+
+    const SHIPPING_OPTIONS = [
+      { id: 'workshop', label: 'Ambil di Workshop', sub: 'Jl. Raya Perjuangan Bekasi Utara (Gratis)', cost: 0 },
+      { id: 'cod-bekasi', label: 'COD Bekasi', sub: 'Kurir internal 2M Shoop area Bekasi', cost: 10000 },
+      { id: 'jne', label: 'Kirim JNE', sub: 'Seluruh Indonesia (Selongsong aman)', cost: 20000 }
+    ];
+
+    const PAYMENT_OPTIONS = [
+      { id: 'QRIS', label: 'QRIS' },
+      { id: 'COD', label: 'COD' },
+      { id: 'Transfer', label: 'Transfer' }
+    ];
+
+    // Pre-populated Sample Order matching the Reference Screenshot
+    const INITIAL_SAMPLE_ORDERS = [
+      {
+        id: '2M25051885',
+        createdAt: '18 Mei 2025, 14:32',
+        stepTimestamps: [
+          '18 Mei 2025 • 14:20',
+          '18 Mei 2025 • 14:24',
+          '18 Mei 2025 • 15:10 • Est. selesai hari ini',
+          'Menunggu proses cetak selesai',
+          'Paket diterima & dinilai'
+        ],
+        customerName: 'Rizky Pratama',
+        whatsapp: '081298765432',
+        address: 'Jl. Perjuangan No. 45, Bekasi Utara, Kota Bekasi',
+        shipping: { id: 'cod-bekasi', label: 'COD Bekasi', cost: 10000 },
+        paymentMethod: 'QRIS',
+        paymentProof: null,
+        items: [
+          {
+            key: 'stiker-nmax-hologram-NMAX-Merah Hitam-RIZKY',
+            productId: 'stiker-nmax-hologram',
+            name: 'Stiker Striping NMAX Hologram',
+            artType: 'nmax-holo',
+            price: 75000,
+            weightGrams: 250,
+            motor: 'NMAX',
+            color: 'Merah Hitam',
+            customName: 'RIZKY',
+            qty: 1
+          }
+        ],
+        subtotal: 75000,
+        shippingCost: 10000,
+        total: 85000,
+        status: 'Diproses',
+        stepIndex: 2 // 0: Pesanan Dibuat, 1: Pembayaran QRIS Berhasil, 2: Sedang Dicetak, 3: Dikirim, 4: Selesai
+      }
+    ];
+
+    const INITIAL_PROFILE = {
+      name: 'Rizky Rider',
+      whatsapp: '081298765432',
+      address: 'Jl. Perjuangan No. 45, Bekasi Utara, Kota Bekasi',
+      favoriteMotor: 'Yamaha NMAX 155'
+    };
+
+    // =========================================================================
+    // 2. APPLICATION STATE & STORAGE HELPERS
+    // =========================================================================
+    let state = {
+      route: '/', // '/', '/kategori', '/produk', '/keranjang', '/checkout', '/pesanan', '/profil'
+      productId: 'stiker-nmax-hologram',
+      searchQuery: '',
+      selectedCategory: 'Semua',
+      selectedMotorFilter: 'Semua',
+      activeThumb: 0,
+      selectedMotor: 'NMAX',
+      selectedColor: 'Hitam',
+      customName: '',
+      cart: [],
+      orders: [],
+      profile: { ...INITIAL_PROFILE },
+      directCheckoutItem: null,
+      buyerName: '',
+      buyerWa: '',
+      buyerAddress: '',
+      shippingId: 'workshop',
+      paymentMethod: 'QRIS',
+      qrisSecondsLeft: 299, // 04:59
+      paymentProofPreview: null,
+      formError: '',
+      orderTab: 'Diproses'
+    };
+
+    let qrisTimerInterval = null;
+    let toastTimeout = null;
+
+    function loadStorage() {
+      try {
+        const savedCart = localStorage.getItem(STORAGE_KEYS.CART);
+        state.cart = savedCart ? JSON.parse(savedCart) : [];
+      } catch (e) {
+        state.cart = [];
+      }
+
+      try {
+        const savedOrders = localStorage.getItem(STORAGE_KEYS.ORDERS);
+        if (savedOrders) {
+          const parsed = JSON.parse(savedOrders);
+          state.orders = Array.isArray(parsed) && parsed.length > 0 ? parsed : [...INITIAL_SAMPLE_ORDERS];
+        } else {
+          state.orders = [...INITIAL_SAMPLE_ORDERS];
+          localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(state.orders));
+        }
+      } catch (e) {
+        state.orders = [...INITIAL_SAMPLE_ORDERS];
+      }
+
+      try {
+        const savedProfile = localStorage.getItem(STORAGE_KEYS.PROFILE);
+        state.profile = savedProfile ? JSON.parse(savedProfile) : { ...INITIAL_PROFILE };
+      } catch (e) {
+        state.profile = { ...INITIAL_PROFILE };
+      }
+
+      state.buyerName = state.profile.name || '';
+      state.buyerWa = state.profile.whatsapp || '';
+      state.buyerAddress = state.profile.address || '';
+    }
+
+    function saveCart() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.CART, JSON.stringify(state.cart));
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function saveOrders() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(state.orders));
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function saveProfile() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.PROFILE, JSON.stringify(state.profile));
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function formatRupiah(num) {
+      return 'Rp ' + Number(num || 0).toLocaleString('id-ID');
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function showToast(msg) {
+      const banner = document.getElementById('toast-banner');
+      const textEl = document.getElementById('toast-text');
+      if (!banner || !textEl) return;
+      textEl.textContent = msg;
+      banner.classList.remove('hidden');
+      banner.classList.add('flex');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(hideToast, 2600);
+    }
+
+    function hideToast() {
+      const banner = document.getElementById('toast-banner');
+      if (!banner) return;
+      banner.classList.add('hidden');
+      banner.classList.remove('flex');
+    }
+
+    // =========================================================================
+    // 3. MANGA SVG ILLUSTRATIONS & DECORATIONS
+    // =========================================================================
+    function getMangaCornerDecorSVG() {
+      let dots = '';
+      for (let col = 0; col < 8; col++) {
+        for (let row = 0; row < 4; row++) {
+          const r = Math.max(0.6, 2.2 - row * 0.45 - col * 0.12).toFixed(2);
+          dots += `<circle cx="${45 + col * 8}" cy="${6 + row * 7}" r="${r}" />`;
+        }
+      }
+      return `
+        <svg viewBox="0 0 180 120" class="w-40 h-28 pointer-events-none select-none" xmlns="http://www.w3.org/2000/svg">
+          <g fill="#000000" fill-opacity="0.22">${dots}</g>
+          <g stroke="#000000" stroke-linecap="round">
+            <line x1="180" y1="62" x2="122" y2="82" stroke-width="1.3" stroke-opacity="0.55" />
+            <line x1="180" y1="70" x2="132" y2="88" stroke-width="1.6" stroke-opacity="0.7" />
+            <line x1="180" y1="79" x2="140" y2="95" stroke-width="1.1" stroke-opacity="0.45" />
+            <line x1="180" y1="88" x2="115" y2="112" stroke-width="1.4" stroke-opacity="0.6" />
+            <line x1="180" y1="97" x2="148" y2="110" stroke-width="1" stroke-opacity="0.4" />
+          </g>
+        </svg>
+      `;
+    }
+
+    function getRedBrushUnderlineSVG(cls = 'w-44 h-3') {
+      return `
+        <svg viewBox="0 0 220 14" class="${cls}" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M2 9 C45 3, 130 2, 218 6 C175 10, 95 11, 14 13 C6 13, 0 11, 2 9 Z" fill="#E60023" />
+          <path d="M165 9 L212 10 L190 12 Z" fill="#E60023" opacity="0.75" />
+        </svg>
+      `;
+    }
+
+    function getBlackBrushBannerHTML(label) {
+      return `
+        <div class="relative inline-flex items-center">
+          <svg viewBox="0 0 260 36" class="absolute inset-0 w-full h-full pointer-events-none" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M8 31 L248 27 L225 34 L14 35 Z" fill="#E60023" />
+            <path d="M4 5 C45 2, 185 2, 256 4 L238 11 L252 16 L228 22 L244 27 C175 30, 50 31, 3 29 L9 18 L2 12 Z" fill="#000000" />
+          </svg>
+          <div class="relative z-10 flex items-center gap-1.5 px-3 py-1.5 pr-7 text-white font-black italic text-xs tracking-wider uppercase">
+            <svg class="w-3.5 h-3.5 text-white shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+            <span>${label}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function getComicPrinterSVG() {
+      return `
+        <svg viewBox="0 0 96 76" class="w-20 h-16 shrink-0" xmlns="http://www.w3.org/2000/svg">
+          <g stroke="#000000" stroke-width="1.5" stroke-linecap="round" opacity="0.6">
+            <line x1="4" y1="36" x2="20" y2="32" />
+            <line x1="2" y1="44" x2="18" y2="41" />
+            <line x1="6" y1="52" x2="20" y2="49" />
+          </g>
+          <path d="M52 6 L54 11 L59 13 L54 15 L52 20 L50 15 L45 13 L50 11 Z" fill="#000000" />
+          <path d="M84 14 L85.5 18 L89.5 19.5 L85.5 21 L84 25 L82.5 21 L78.5 19.5 L82.5 18 Z" fill="#E60023" />
+          <g transform="translate(22, 14) rotate(-8)">
+            <polygon points="18,4 46,0 50,16 20,20" fill="#FFFFFF" stroke="#000000" stroke-width="2.2" />
+            <line x1="24" y1="8" x2="42" y2="6" stroke="#E60023" stroke-width="2" />
+            <line x1="25" y1="13" x2="39" y2="11" stroke="#000000" stroke-width="1.5" />
+            <polygon points="6,22 54,14 66,26 64,44 16,52 4,38" fill="#FFFFFF" stroke="#000000" stroke-width="2.5" stroke-linejoin="round" />
+            <polygon points="6,22 54,14 66,26 18,34" fill="#F3F4F6" stroke="#000000" stroke-width="2.2" stroke-linejoin="round" />
+            <circle cx="54" cy="27" r="2.5" fill="#E60023" />
+            <polygon points="18,38 50,32 58,48 24,55" fill="#FFFFFF" stroke="#000000" stroke-width="2.2" />
+            <polygon points="26,41 46,37 49,43 29,47" fill="#E60023" />
+            <line x1="28" y1="50" x2="48" y2="46" stroke="#000000" stroke-width="2" />
+          </g>
+        </svg>
+      `;
+    }
+
+    function getNmaxBannerSVG() {
+      return `
+        <svg viewBox="0 0 420 195" class="w-full h-full object-cover bg-white" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <pattern id="mangaDotsHero" width="7" height="7" patternUnits="userSpaceOnUse">
+              <circle cx="2" cy="2" r="1.15" fill="#000000" fill-opacity="0.14" />
+            </pattern>
+          </defs>
+          <rect width="420" height="195" fill="#FFFFFF" />
+          <rect width="420" height="195" fill="url(#mangaDotsHero)" />
+          <g stroke="#000000" stroke-width="1.6" opacity="0.75">
+            <line x1="300" y1="95" x2="0" y2="12" />
+            <line x1="300" y1="95" x2="0" y2="58" />
+            <line x1="300" y1="95" x2="0" y2="128" />
+            <line x1="300" y1="95" x2="60" y2="195" />
+            <line x1="300" y1="95" x2="195" y2="0" />
+            <line x1="300" y1="95" x2="420" y2="18" />
+            <line x1="300" y1="95" x2="420" y2="178" />
+          </g>
+          <g transform="translate(172, 16) scale(0.92)">
+            <circle cx="52" cy="145" r="34" fill="#111111" />
+            <circle cx="52" cy="145" r="19" fill="#FFFFFF" stroke="#000000" stroke-width="3" />
+            <circle cx="52" cy="145" r="6" fill="#E60023" />
+            <circle cx="198" cy="148" r="32" fill="#111111" />
+            <circle cx="198" cy="148" r="18" fill="#FFFFFF" stroke="#000000" stroke-width="3" />
+            <circle cx="198" cy="148" r="6" fill="#E60023" />
+            <path d="M172 85 L198 148" stroke="#000000" stroke-width="9" stroke-linecap="round" />
+            <path d="M172 122 Q198 108 220 124 L208 132 Q194 122 175 130 Z" fill="#000000" />
+            <path d="M25 95 L88 85 L125 112 L152 108 L166 56 L195 66 L212 96 L186 116 L142 138 L95 138 L62 114 L22 110 Z" fill="#18181B" stroke="#000000" stroke-width="3.5" stroke-linejoin="round" />
+            <path d="M40 98 L90 91 L122 115 L106 121 L82 102 L34 105 Z" fill="#E60023" />
+            <path d="M48 106 L86 101 L104 116 L94 119 L78 107 L44 110 Z" fill="#FFFFFF" />
+            <path d="M168 68 L192 75 L202 93 L176 86 Z" fill="#E60023" />
+            <path d="M36 93 Q68 82 96 86 L124 108 L92 108 L36 97 Z" fill="#000000" />
+            <path d="M166 56 L152 22 L175 26 L188 62 Z" fill="#000000" />
+            <polygon points="196,86 214,94 204,102 190,94" fill="#E60023" stroke="#FFFFFF" stroke-width="1.5" />
+            <path d="M58 134 L115 122 L120 132 L62 146 Z" fill="#000000" stroke="#FFFFFF" stroke-width="1.5" />
+          </g>
+          <g transform="translate(16, 14) rotate(-4)">
+            <rect x="0" y="0" width="110" height="24" rx="4" fill="#000000" />
+            <text x="55" y="16" fill="#FFFFFF" font-size="11" font-weight="900" font-style="italic" text-anchor="middle" letter-spacing="1">LIMITED DROP ⚡</text>
+          </g>
+        </svg>
+      `;
+    }
+
+    function getProductArtworkSVG(type, variant = 0) {
+      const isInverted = variant === 1;
+      const isRedAccent = variant === 2;
+      const bg = isInverted ? '#111111' : '#FFFFFF';
+      const fg = isInverted ? '#FFFFFF' : '#111111';
+      const accent = '#E60023';
+
+      let inner = '';
+      if (type === 'nmax-holo') {
+        inner = `
+          <g transform="translate(26, 20)">
+            <path d="M35 82 L95 72 L130 98 L162 94 L176 42 L205 52 L222 82 L192 104 L145 122 L95 122 L60 100 L30 96 Z" fill="#18181B" stroke="${fg}" stroke-width="3" />
+            <path d="M48 85 L96 78 L128 101 L110 107 L85 88 L42 92 Z" fill="${accent}" />
+            <circle cx="65" cy="122" r="22" fill="#000000" stroke="#FFFFFF" stroke-width="2" />
+            <circle cx="195" cy="124" r="20" fill="#000000" stroke="#FFFFFF" stroke-width="2" />
+            <polygon points="20,152 125,138 140,168 35,178" fill="#FFFFFF" stroke="#000000" stroke-width="2.5" />
+            <polygon points="32,155 118,144 126,161 40,171" fill="${accent}" />
+            <text x="80" y="162" fill="#FFFFFF" font-size="13" font-weight="900" font-style="italic" text-anchor="middle">NMAX HOLO</text>
+            <rect x="165" y="164" width="76" height="18" rx="3" fill="#000000" />
+            <text x="203" y="176" fill="#FFFFFF" font-size="9" font-weight="900" text-anchor="middle">HOLOGRAM</text>
+          </g>
+        `;
+      } else if (type === 'cutting-anime') {
+        inner = `
+          <g transform="translate(50, 24)">
+            <polygon points="15,65 85,48 92,82 22,86" fill="${fg}" />
+            <polygon points="185,65 115,48 108,82 178,86" fill="${fg}" />
+            <circle cx="58" cy="68" r="11" fill="${accent}" />
+            <circle cx="142" cy="68" r="11" fill="${accent}" />
+            <circle cx="55" cy="65" r="4" fill="#FFFFFF" />
+            <circle cx="139" cy="65" r="4" fill="#FFFFFF" />
+            <line x1="10" y1="120" x2="190" y2="105" stroke="${accent}" stroke-width="6" />
+            <text x="100" y="152" fill="${fg}" font-size="21" font-weight="900" font-style="italic" text-anchor="middle">TOKYO DRIFT</text>
+          </g>
+        `;
+      } else if (type === 'chrome-samurai') {
+        inner = `
+          <g transform="translate(55, 22)">
+            <path d="M95 15 L45 65 L145 65 Z" fill="${fg}" />
+            <path d="M95 15 L65 5 L95 45 L125 5 Z" fill="${accent}" />
+            <rect x="52" y="72" width="86" height="42" fill="none" stroke="${fg}" stroke-width="5" />
+            <line x1="65" y1="86" x2="125" y2="86" stroke="${accent}" stroke-width="5" />
+            <line x1="65" y1="100" x2="125" y2="100" stroke="${fg}" stroke-width="4" />
+            <text x="95" y="148" fill="${fg}" font-size="20" font-weight="900" font-style="italic" text-anchor="middle">RONIN CHROME</text>
+          </g>
+        `;
+      } else if (type === 'glow-dark') {
+        inner = `
+          <g transform="translate(40, 24)">
+            <polygon points="110,10 65,85 108,85 88,155 155,70 112,70" fill="${accent}" stroke="${fg}" stroke-width="3.5" />
+            <circle cx="110" cy="82" r="66" fill="none" stroke="${fg}" stroke-width="2.5" stroke-dasharray="10 6" />
+            <text x="110" y="172" fill="${fg}" font-size="16" font-weight="900" font-style="italic" text-anchor="middle">NIGHT RIDER GLOW</text>
+          </g>
+        `;
+      } else if (type === 'vario-dragon') {
+        inner = `
+          <g transform="translate(35, 24)">
+            <path d="M20 115 Q60 20 115 65 T210 35 L195 95 Q140 125 95 90 T20 115 Z" fill="${fg}" />
+            <path d="M40 100 Q75 45 115 75 T195 52" fill="none" stroke="${accent}" stroke-width="7" />
+            <text x="115" y="148" fill="${fg}" font-size="20" font-weight="900" font-style="italic" text-anchor="middle">VARIO DRAGON</text>
+          </g>
+        `;
+      } else {
+        inner = `
+          <g transform="translate(45, 26)">
+            <rect x="20" y="20" width="170" height="90" transform="skewX(-12)" fill="none" stroke="${fg}" stroke-width="4.5" />
+            <rect x="32" y="32" width="146" height="66" transform="skewX(-12)" fill="${accent}" />
+            <text x="105" y="73" fill="#FFFFFF" font-size="23" font-weight="900" font-style="italic" text-anchor="middle">2M RACING</text>
+            <text x="105" y="148" fill="${fg}" font-size="16" font-weight="900" font-style="italic" text-anchor="middle">GROSIR 10 PCS</text>
+          </g>
+        `;
+      }
+
+      return `
+        <svg viewBox="0 0 300 220" class="w-full h-full object-cover" xmlns="http://www.w3.org/2000/svg">
+          <rect width="300" height="220" fill="${bg}" />
+          <polygon points="0,195 95,0 118,0 23,195" fill="${isRedAccent ? accent : fg}" opacity="0.08" />
+          <polygon points="180,220 275,25 295,25 200,220" fill="${accent}" opacity="0.14" />
+          ${inner}
+        </svg>
+      `;
+    }
+
+    function getDummyQRISCodeSVG() {
+      return `
+        <svg viewBox="0 0 200 200" class="w-44 h-44 mx-auto bg-white p-2.5 rounded-xl border-2 border-black" xmlns="http://www.w3.org/2000/svg">
+          <rect width="200" height="200" fill="#FFFFFF" />
+          <rect x="14" y="14" width="46" height="46" fill="none" stroke="#000000" stroke-width="6" />
+          <rect x="26" y="26" width="22" height="22" fill="#000000" />
+          <rect x="140" y="14" width="46" height="46" fill="none" stroke="#000000" stroke-width="6" />
+          <rect x="152" y="26" width="22" height="22" fill="#000000" />
+          <rect x="14" y="140" width="46" height="46" fill="none" stroke="#000000" stroke-width="6" />
+          <rect x="26" y="152" width="22" height="22" fill="#000000" />
+          <g fill="#000000">
+            <rect x="74" y="14" width="10" height="10" />
+            <rect x="96" y="14" width="18" height="10" />
+            <rect x="74" y="34" width="22" height="10" />
+            <rect x="110" y="34" width="14" height="18" />
+            <rect x="14" y="74" width="18" height="10" />
+            <rect x="44" y="74" width="12" height="22" />
+            <rect x="14" y="102" width="20" height="12" />
+            <rect x="140" y="74" width="14" height="14" />
+            <rect x="166" y="74" width="20" height="10" />
+            <rect x="148" y="98" width="16" height="20" />
+            <rect x="174" y="106" width="12" height="18" />
+            <rect x="74" y="140" width="14" height="14" />
+            <rect x="98" y="140" width="24" height="10" />
+            <rect x="74" y="166" width="22" height="20" />
+            <rect x="110" y="162" width="16" height="24" />
+            <rect x="140" y="140" width="22" height="12" />
+            <rect x="172" y="140" width="14" height="22" />
+            <rect x="140" y="166" width="14" height="20" />
+            <rect x="164" y="172" width="22" height="14" />
+          </g>
+          <rect x="72" y="76" width="56" height="48" rx="6" fill="#FFFFFF" stroke="#000000" stroke-width="3" />
+          <rect x="76" y="80" width="48" height="40" rx="4" fill="#E60023" />
+          <text x="100" y="106" fill="#FFFFFF" font-size="18" font-weight="900" font-style="italic" text-anchor="middle">2M</text>
+        </svg>
+      `;
+    }
+
+    // =========================================================================
+    // 4. ROUTING & INTERAKSI PENGGUNA
+    // =========================================================================
+    function navigateTo(path, productId = null) {
+      state.formError = '';
+      if (path === '/produk' && productId) {
+        state.productId = productId;
+        state.activeThumb = 0;
+        state.selectedMotor = 'NMAX';
+        state.selectedColor = 'Hitam';
+        state.customName = '';
+      }
+      if (path === '/checkout') {
+        state.qrisSecondsLeft = 299;
+        state.buyerName = state.buyerName || state.profile.name || '';
+        state.buyerWa = state.buyerWa || state.profile.whatsapp || '';
+        state.buyerAddress = state.buyerAddress || state.profile.address || '';
+      }
+      state.route = path;
+      manageQrisTimer();
+      renderApp();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function manageQrisTimer() {
+      clearInterval(qrisTimerInterval);
+      if (state.route === '/checkout' && state.paymentMethod === 'QRIS') {
+        qrisTimerInterval = setInterval(() => {
+          state.qrisSecondsLeft = state.qrisSecondsLeft > 0 ? state.qrisSecondsLeft - 1 : 299;
+          const timerEl = document.getElementById('qris-timer-display');
+          if (timerEl) {
+            timerEl.textContent = getFormattedTimer();
+          }
+        }, 1000);
+      }
+    }
+
+    function getFormattedTimer() {
+      const m = String(Math.floor(state.qrisSecondsLeft / 60)).padStart(2, '0');
+      const s = String(state.qrisSecondsLeft % 60).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function handleSearchInput(val) {
+      state.searchQuery = val;
+      renderBerandaFeedOnly();
+    }
+
+    function clearSearch() {
+      state.searchQuery = '';
+      renderApp();
+    }
+
+    function setCategoryFilter(cat) {
+      state.selectedCategory = cat;
+      renderApp();
+    }
+
+    function setMotorFilter(motor) {
+      state.selectedMotorFilter = motor;
+      renderApp();
+    }
+
+    function addToCart(productId, useDetailSelection = false) {
+      const product = PRODUCTS.find((p) => p.id === productId);
+      if (!product) return;
+
+      const motor = useDetailSelection ? state.selectedMotor : 'NMAX';
+      const color = useDetailSelection ? state.selectedColor : 'Hitam';
+      const cName = useDetailSelection ? state.customName.trim() : '';
+      const key = `${product.id}-${motor}-${color}-${cName}`;
+
+      const existingIdx = state.cart.findIndex((i) => i.key === key);
+      if (existingIdx > -1) {
+        state.cart[existingIdx].qty += 1;
+      } else {
+        state.cart.push({
+          key,
+          productId: product.id,
+          name: product.fullName || product.name,
+          artType: product.artType,
+          price: product.price,
+          weightGrams: product.weightGrams || 200,
+          motor,
+          color,
+          customName: cName,
+          qty: 1
+        });
+      }
+
+      saveCart();
+      showToast(`Mantap! ${product.name} masuk keranjang ⚡`);
+      renderApp();
+    }
+
+    function updateCartQty(key, delta) {
+      state.cart = state.cart
+        .map((item) => (item.key === key ? { ...item, qty: item.qty + delta } : item))
+        .filter((item) => item.qty > 0);
+      saveCart();
+      renderApp();
+    }
+
+    function removeCartItem(key) {
+      state.cart = state.cart.filter((item) => item.key !== key);
+      saveCart();
+      showToast('Item dihapus dari keranjang.');
+      renderApp();
+    }
+
+    function buyNowProduct(productId) {
+      const product = PRODUCTS.find((p) => p.id === productId);
+      if (!product) return;
+      const cName = state.customName.trim();
+      state.directCheckoutItem = {
+        key: `${product.id}-${state.selectedMotor}-${state.selectedColor}-${cName}`,
+        productId: product.id,
+        name: product.fullName || product.name,
+        artType: product.artType,
+        price: product.price,
+        weightGrams: product.weightGrams || 200,
+        motor: state.selectedMotor,
+        color: state.selectedColor,
+        customName: cName,
+        qty: 1
+      };
+      navigateTo('/checkout');
+    }
+
+    function setShippingOption(id) {
+      state.shippingId = id;
+      renderApp();
+    }
+
+    function setPaymentOption(id) {
+      state.paymentMethod = id;
+      manageQrisTimer();
+      renderApp();
+    }
+
+    function handleProofFileChange(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        state.paymentProofPreview = e.target.result;
+        renderApp();
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function removePaymentProof() {
+      state.paymentProofPreview = null;
+      renderApp();
+    }
+
+    function submitCheckoutForm(e) {
+      e.preventDefault();
+      const nameInput = document.getElementById('chk-name');
+      const waInput = document.getElementById('chk-wa');
+      const addrInput = document.getElementById('chk-address');
+
+      state.buyerName = nameInput ? nameInput.value.trim() : state.buyerName.trim();
+      state.buyerWa = waInput ? waInput.value.trim() : state.buyerWa.trim();
+      state.buyerAddress = addrInput ? addrInput.value.trim() : state.buyerAddress.trim();
+
+      const items = state.directCheckoutItem ? [state.directCheckoutItem] : state.cart;
+      if (!state.buyerName || !state.buyerWa || !state.buyerAddress) {
+        state.formError = 'Isi Nama, No WA, dan Alamat lengkap lu dulu bro!';
+        renderApp();
+        return;
+      }
+      if (items.length === 0) {
+        state.formError = 'Keranjang kosong, pilih stiker dulu bro.';
+        renderApp();
+        return;
+      }
+
+      const subtotal = items.reduce((s, i) => s + i.price * i.qty, 0);
+      const shipping = SHIPPING_OPTIONS.find((s) => s.id === state.shippingId) || SHIPPING_OPTIONS[0];
+      const total = subtotal + shipping.cost;
+
+      const now = new Date();
+      const dateStr = now.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+      const timeStr = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+
+      const newOrder = {
+        id: '2M' + Math.floor(10000000 + Math.random() * 90000000),
+        createdAt: `${dateStr}, ${timeStr}`,
+        stepTimestamps: [
+          `${dateStr} • ${timeStr}`,
+          `${dateStr} • ${timeStr}`,
+          `${dateStr} • ${timeStr} • Est. selesai hari ini`,
+          'Menunggu proses cetak selesai',
+          'Paket diterima & dinilai'
+        ],
+        customerName: state.buyerName,
+        whatsapp: state.buyerWa,
+        address: state.buyerAddress,
+        shipping,
+        paymentMethod: state.paymentMethod,
+        paymentProof: state.paymentProofPreview || null,
+        items: JSON.parse(JSON.stringify(items)),
+        subtotal,
+        shippingCost: shipping.cost,
+        total,
+        status: 'Diproses',
+        stepIndex: 2 // Masuk tahap "3. Sedang Dicetak" sesuai referensi
+      };
+
+      state.orders.unshift(newOrder);
+      saveOrders();
+
+      if (!state.directCheckoutItem) {
+        state.cart = [];
+        saveCart();
+      }
+      state.directCheckoutItem = null;
+      state.paymentProofPreview = null;
+      state.formError = '';
+      state.orderTab = 'Diproses';
+
+      showToast('Pembayaran dikonfirmasi! Stiker lu langsung dicetak ⚡');
+      navigateTo('/pesanan');
+    }
+
+    function advanceOrderStatusDemo(orderId) {
+      state.orders = state.orders.map((order) => {
+        if (order.id !== orderId) return order;
+        const nextStep = order.stepIndex < 4 ? order.stepIndex + 1 : 0;
+        let nextStatus = 'Diproses';
+        if (nextStep === 3) nextStatus = 'Dikirim';
+        if (nextStep === 4) nextStatus = 'Selesai';
+        return {
+          ...order,
+          stepIndex: nextStep,
+          status: nextStatus
+        };
+      });
+      saveOrders();
+      showToast('Status pesanan di-update (Demo Admin)!');
+      renderApp();
+    }
+
+    function saveProfileForm(e) {
+      e.preventDefault();
+      state.profile = {
+        name: document.getElementById('prof-name').value.trim() || 'Rizky Rider',
+        whatsapp: document.getElementById('prof-wa').value.trim() || '081298765432',
+        address: document.getElementById('prof-address').value.trim() || 'Bekasi Utara',
+        favoriteMotor: document.getElementById('prof-motor').value.trim() || 'Yamaha NMAX'
+      };
+      state.buyerName = state.profile.name;
+      state.buyerWa = state.profile.whatsapp;
+      state.buyerAddress = state.profile.address;
+      saveProfile();
+      showToast('Data profil & alamat tersimpan!');
+      renderApp();
+    }
+
+    function resetDemoData() {
+      state.cart = [];
+      state.orders = JSON.parse(JSON.stringify(INITIAL_SAMPLE_ORDERS));
+      state.profile = { ...INITIAL_PROFILE };
+      saveCart();
+      saveOrders();
+      saveProfile();
+      showToast('Data demo berhasil di-reset ke awal!');
+      renderApp();
+    }
+
+    function openOrderDetailModal(orderId) {
+      const order = state.orders.find((o) => o.id === orderId);
+      const modal = document.getElementById('order-modal');
+      if (!order || !modal) return;
+
+      const itemsHtml = order.items
+        .map(
+          (it) => `
+          <div class="flex justify-between text-xs py-1.5 border-b border-gray-200 last:border-b-0">
+            <div>
+              <p class="font-extrabold text-black">${escapeHtml(it.name)} x${it.qty}</p>
+              <p class="text-[11px] text-gray-600">Motor ${escapeHtml(it.motor)}, ${escapeHtml(it.color)}${it.customName ? ` • Nama: ${escapeHtml(it.customName)}` : ''}</p>
+            </div>
+            <span class="font-black text-black">${formatRupiah(it.price * it.qty)}</span>
+          </div>
+        `
+        )
+        .join('');
+
+      const proofHtml = order.paymentProof
+        ? `
+          <div class="pt-2">
+            <p class="text-xs font-extrabold text-black mb-1">Bukti Transfer:</p>
+            <img src="${order.paymentProof}" alt="Bukti Transfer" class="w-full max-h-44 object-contain rounded-xl border-2 border-black" />
+          </div>
+        `
+        : '';
+
+      modal.innerHTML = `
+        <div class="w-full max-w-[480px] bg-white rounded-t-3xl sm:rounded-2xl border-2 border-black p-5 space-y-4 max-h-[88vh] overflow-y-auto">
+          <div class="flex items-center justify-between pb-3 border-b-2 border-black">
+            <div>
+              <span class="text-[10px] font-black uppercase text-[#E60023]">DETAIL PESANAN</span>
+              <h3 class="text-base font-black text-black">ID: ${escapeHtml(order.id)}</h3>
+            </div>
+            <button type="button" onclick="closeOrderDetailModal()" class="w-8 h-8 rounded-xl border-2 border-black font-black text-xs hover:bg-black hover:text-white transition-colors">✕</button>
+          </div>
+
+          <div class="space-y-1.5 text-xs">
+            <div class="flex justify-between"><span class="text-gray-600">Penerima</span><span class="font-extrabold text-black">${escapeHtml(order.customerName)}</span></div>
+            <div class="flex justify-between"><span class="text-gray-600">No. WA</span><span class="font-bold text-black">${escapeHtml(order.whatsapp)}</span></div>
+            <div class="flex justify-between gap-4"><span class="text-gray-600 shrink-0">Alamat</span><span class="font-semibold text-black text-right">${escapeHtml(order.address)}</span></div>
+            <div class="flex justify-between"><span class="text-gray-600">Pengiriman</span><span class="font-extrabold text-black">${escapeHtml(order.shipping?.label)}</span></div>
+            <div class="flex justify-between"><span class="text-gray-600">Pembayaran</span><span class="font-extrabold text-black">${escapeHtml(order.paymentMethod)}</span></div>
+          </div>
+
+          <div class="border-t-2 border-b-2 border-black py-2.5">
+            <p class="text-xs font-black uppercase mb-1">Item Stiker:</p>
+            ${itemsHtml}
+          </div>
+
+          ${proofHtml}
+
+          <div class="flex items-center justify-between">
+            <span class="text-sm font-black text-black">Total Dibayar</span>
+            <span class="text-xl font-black text-[#E60023]">${formatRupiah(order.total)}</span>
+          </div>
+
+          <button type="button" onclick="closeOrderDetailModal()" class="w-full py-3 rounded-xl bg-black text-white font-black text-xs uppercase tracking-wider">TUTUP DETAIL</button>
+        </div>
+      `;
+      modal.classList.remove('hidden');
+    }
+
+    function closeOrderDetailModal() {
+      const modal = document.getElementById('order-modal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    // =========================================================================
+    // 5. VIEW RENDERERS (7 HALAMAN LENGKAP)
+    // =========================================================================
+    function getFilteredBerandaProducts() {
+      return PRODUCTS.filter((p) => {
+        const catMatch = state.selectedCategory === 'Semua' || p.category === state.selectedCategory;
+        const q = state.searchQuery.toLowerCase().trim();
+        const searchMatch =
+          !q ||
+          p.name.toLowerCase().includes(q) ||
+          p.fullName.toLowerCase().includes(q) ||
+          p.category.toLowerCase().includes(q);
+        return catMatch && searchMatch;
+      });
+    }
+
+    function renderBerandaFeedCardsHTML(list) {
+      if (list.length === 0) {
+        return `
+          <div class="bg-white rounded-2xl border-2 border-black p-8 text-center">
+            <p class="font-black italic text-base uppercase">Stiker gak ketemu bro!</p>
+            <p class="text-xs text-gray-600 mt-1">Coba kata kunci lain atau pilih kategori Semua.</p>
+            <button type="button" onclick="clearSearch(); setCategoryFilter('Semua');" class="mt-4 bg-[#E60023] text-white font-black text-xs uppercase px-5 py-2.5 rounded-xl border-2 border-black">RESET FILTER</button>
+          </div>
+        `;
+      }
+
+      return list
+        .map(
+          (product) => `
+          <article class="bg-white rounded-2xl border-2 border-black overflow-hidden transition-transform">
+            <div class="p-3.5 flex gap-3.5">
+              <div onclick="navigateTo('/produk', '${product.id}')" class="w-28 h-28 rounded-xl border-2 border-black bg-white overflow-hidden shrink-0 cursor-pointer relative">
+                ${getProductArtworkSVG(product.artType, 0)}
+                <span class="absolute top-1.5 left-1.5 bg-white text-black text-[9px] font-black uppercase px-1.5 py-0.5 rounded border border-black">${product.category}</span>
+              </div>
+              <div class="flex-1 min-w-0 flex flex-col justify-between">
+                <div onclick="navigateTo('/produk', '${product.id}')" class="cursor-pointer">
+                  <h2 class="text-[15px] font-black text-black leading-snug">
+                    ${escapeHtml(product.name)} <span class="text-[#E60023]">⚡</span>
+                  </h2>
+                  <div class="flex items-center gap-2 mt-1 text-xs text-gray-700 font-semibold">
+                    <span class="font-black text-black">★ ${product.rating}</span>
+                    <span>•</span>
+                    <span>Terjual ${product.sold}+</span>
+                  </div>
+                  <div class="mt-1.5 inline-flex items-center gap-1 bg-white border border-black px-2 py-0.5 rounded-md text-[10px] font-bold text-black">
+                    <span>5 Tipe Motor • ${product.weightGrams} gr</span>
+                  </div>
+                </div>
+
+                <div class="mt-2.5 flex items-end justify-between gap-2">
+                  <div onclick="navigateTo('/produk', '${product.id}')" class="cursor-pointer">
+                    <span class="text-[11px] line-through text-gray-400 block leading-none">${formatRupiah(product.originalPrice)}</span>
+                    <span class="text-lg font-black text-[#E60023] leading-tight">${formatRupiah(product.price)}</span>
+                  </div>
+                  <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="navigateTo('/produk', '${product.id}')" class="px-2.5 py-2 bg-white text-black text-[11px] font-black rounded-xl border-2 border-black hover:bg-black hover:text-white transition-colors">Detail</button>
+                    <button type="button" onclick="addToCart('${product.id}', false)" aria-label="Tambah ke keranjang" class="w-9 h-9 rounded-xl bg-[#E60023] hover:bg-[#c8001e] text-white font-black text-lg flex items-center justify-center border-2 border-black active:scale-90 transition-all">+</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </article>
+        `
+        )
+        .join('');
+    }
+
+    function renderBerandaFeedOnly() {
+      const feedEl = document.getElementById('beranda-product-list');
+      if (feedEl) {
+        feedEl.innerHTML = renderBerandaFeedCardsHTML(getFilteredBerandaProducts());
+      }
+    }
+
+    function renderBerandaView() {
+      const totalCart = state.cart.reduce((s, i) => s + i.qty, 0);
+      const categories = ['Semua', 'Striping', 'Cutting', 'Grosir'];
+
+      return `
+        <header class="sticky top-0 z-30 bg-white border-b-2 border-black px-4 pt-3.5 pb-3 relative overflow-hidden">
+          <div class="absolute -top-2 -right-3 opacity-85 pointer-events-none">${getMangaCornerDecorSVG()}</div>
+          <div class="relative z-10 flex items-center justify-between gap-2.5">
+            <button type="button" onclick="clearSearch(); setCategoryFilter('Semua');" class="text-left shrink-0">
+              <div class="flex items-center gap-1">
+                <span class="text-xl font-black italic tracking-tight text-[#E60023] leading-none">2M SHOOP</span>
+                <span class="text-sm">⚡</span>
+              </div>
+              ${getRedBrushUnderlineSVG('w-28 h-2 mt-0.5')}
+            </button>
+
+            <div class="relative flex-1">
+              <svg class="w-4 h-4 text-black absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input
+                type="text"
+                value="${escapeHtml(state.searchQuery)}"
+                oninput="handleSearchInput(this.value)"
+                placeholder="Cari stiker motor..."
+                class="w-full bg-white text-black placeholder:text-gray-500 text-xs font-bold pl-8 pr-7 py-2 rounded-xl border-2 border-black focus:outline-none"
+              />
+              ${
+                state.searchQuery
+                  ? `<button type="button" onclick="clearSearch()" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-black font-black text-xs">✕</button>`
+                  : ''
+              }
+            </div>
+
+            <button type="button" onclick="navigateTo('/keranjang')" aria-label="Keranjang" class="relative p-2.5 bg-white rounded-xl border-2 border-black active:scale-95 transition-all shrink-0">
+              <svg class="w-5 h-5 text-black" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+              ${
+                totalCart > 0
+                  ? `<span class="absolute -top-2 -right-2 min-w-[20px] h-5 px-1 rounded-full bg-[#E60023] text-white text-[11px] font-black flex items-center justify-center border-2 border-black">${totalCart}</span>`
+                  : ''
+              }
+            </button>
+          </div>
+        </header>
+
+        <main class="flex-1 p-4 space-y-4">
+          <!-- Single NMAX Hero Banner -->
+          <section class="bg-white rounded-2xl border-2 border-black overflow-hidden">
+            <div class="relative h-44 border-b-2 border-black">
+              ${getNmaxBannerSVG()}
+              <div class="absolute bottom-2.5 right-3 bg-[#E60023] text-white px-2.5 py-1 rounded-md text-[10px] font-black italic uppercase border border-black">BEST SELLER 🔥</div>
+            </div>
+            <div class="p-4 flex items-center justify-between gap-3 bg-white">
+              <div class="min-w-0">
+                <p class="text-[11px] font-black italic text-gray-600">2M SHOOP EDITION ⚡</p>
+                <h1 class="text-[16px] font-black italic uppercase leading-tight text-black mt-0.5">STIKER NMAX - TAMPIL MAKIN GARANG!</h1>
+                ${getRedBrushUnderlineSVG('w-36 h-2.5 mt-1')}
+              </div>
+              <button type="button" onclick="navigateTo('/produk', 'stiker-nmax-hologram')" class="shrink-0 bg-[#E60023] hover:bg-[#c8001e] text-white font-black italic text-xs uppercase px-3.5 py-3 rounded-xl border-2 border-black active:scale-95 transition-all">BELI SEKARANG →</button>
+            </div>
+          </section>
+
+          <!-- Category Filter Tabs -->
+          <section class="bg-white rounded-2xl border-2 border-black p-1.5 grid grid-cols-4 gap-1">
+            ${categories
+              .map((cat) => {
+                const active = state.selectedCategory === cat;
+                return `
+                  <button type="button" onclick="setCategoryFilter('${cat}')" class="relative py-2 px-1 rounded-xl text-xs font-black transition-all ${active ? 'bg-black text-white' : 'bg-white text-black hover:bg-gray-100'}">
+                    ${cat}
+                    ${active ? `<span class="block mx-auto w-8 h-[3px] rounded-full bg-[#E60023] mt-0.5"></span>` : ''}
+                  </button>
+                `;
+              })
+              .join('')}
+          </section>
+
+          <!-- 1-Column Vertical Product List -->
+          <section id="beranda-product-list" class="space-y-3.5">
+            ${renderBerandaFeedCardsHTML(getFilteredBerandaProducts())}
+          </section>
+        </main>
+      `;
+    }
+
+    function renderKategoriView() {
+      const quickCats = [
+        { key: 'Striping', title: 'Striping Full Set', desc: 'Desain racing & hologram presisi lekukan bodi', count: PRODUCTS.filter((p) => p.category === 'Striping').length },
+        { key: 'Cutting', title: 'Cutting Stiker', desc: 'Potongan tajam mesin Jepang anti luntur', count: PRODUCTS.filter((p) => p.category === 'Cutting').length },
+        { key: 'Grosir', title: 'Paket Grosir & Full Body', desc: 'Cocok buat reseller & modifikasi full decal', count: PRODUCTS.filter((p) => p.category === 'Grosir').length },
+        { key: 'Semua', title: 'Custom Nama & Nomor Start', desc: 'Semua produk bisa request nama gratis!', count: PRODUCTS.length }
+      ];
+
+      const list = PRODUCTS.filter((p) => {
+        const catOk = state.selectedCategory === 'Semua' || p.category === state.selectedCategory;
+        const motorOk = state.selectedMotorFilter === 'Semua' || p.motors.includes(state.selectedMotorFilter);
+        return catOk && motorOk;
+      });
+
+      return `
+        <header class="sticky top-0 z-30 bg-white border-b-2 border-black px-4 pt-4 pb-3 relative overflow-hidden">
+          <div class="absolute -top-2 -right-3 opacity-85 pointer-events-none">${getMangaCornerDecorSVG()}</div>
+          <div class="relative z-10 flex items-center gap-3">
+            <button type="button" onclick="navigateTo('/')" class="p-2 rounded-xl border-2 border-black hover:bg-black hover:text-white transition-colors font-black">←</button>
+            <div>
+              <h1 class="text-xl font-black italic uppercase tracking-tight text-black leading-none">KATEGORI STIKER</h1>
+              ${getRedBrushUnderlineSVG('w-40 h-2.5 mt-0.5')}
+              <p class="text-[11px] font-extrabold italic text-gray-600 mt-0.5">2M SHOOP ⚡</p>
+            </div>
+          </div>
+        </header>
+
+        <main class="flex-1 p-4 space-y-4">
+          <!-- Quick Category Cards -->
+          <section class="grid grid-cols-2 gap-2.5">
+            ${quickCats
+              .map((c) => {
+                const active = state.selectedCategory === c.key;
+                return `
+                  <button type="button" onclick="setCategoryFilter('${c.key}')" class="text-left p-3.5 rounded-2xl border-2 border-black transition-all ${active ? 'bg-black text-white' : 'bg-white text-black'}">
+                    <div class="flex items-center justify-between">
+                      <span class="text-[10px] font-black uppercase px-2 py-0.5 rounded bg-[#E60023] text-white">${c.count} Produk</span>
+                      <span class="font-black text-xs">→</span>
+                    </div>
+                    <h2 class="text-xs font-black uppercase mt-2">${c.title}</h2>
+                    <p class="text-[10px] mt-0.5 ${active ? 'text-gray-300' : 'text-gray-600'}">${c.desc}</p>
+                  </button>
+                `;
+              })
+              .join('')}
+          </section>
+
+          <!-- Filter Motor -->
+          <section class="bg-white rounded-2xl border-2 border-black p-3.5">
+            <p class="text-xs font-black uppercase mb-2">Filter Tipe Motor:</p>
+            <div class="flex flex-wrap gap-1.5">
+              ${['Semua', 'Beat', 'Vario', 'Aerox', 'NMAX', 'Mio']
+                .map(
+                  (m) => `
+                <button type="button" onclick="setMotorFilter('${m}')" class="px-3 py-1.5 rounded-xl text-xs font-black border-2 border-black ${state.selectedMotorFilter === m ? 'bg-[#E60023] text-white' : 'bg-white text-black'}">${m}</button>
+              `
+                )
+                .join('')}
+            </div>
+          </section>
+
+          <!-- Filtered List -->
+          <section class="space-y-3">
+            <p class="text-xs font-black uppercase text-gray-600">Menampilkan ${list.length} stiker siap cetak:</p>
+            ${list
+              .map(
+                (p) => `
+              <div onclick="navigateTo('/produk', '${p.id}')" class="bg-white rounded-2xl border-2 border-black p-3 flex items-center gap-3 cursor-pointer">
+                <div class="w-20 h-20 rounded-xl border-2 border-black overflow-hidden shrink-0">${getProductArtworkSVG(p.artType, 0)}</div>
+                <div class="flex-1 min-w-0">
+                  <span class="text-[10px] font-black uppercase text-[#E60023]">${p.category}</span>
+                  <h3 class="text-sm font-black text-black truncate">${escapeHtml(p.name)}</h3>
+                  <p class="text-[11px] text-gray-600">Motor: ${p.motors.join(', ')}</p>
+                  <div class="mt-1 flex items-center justify-between">
+                    <span class="text-base font-black text-[#E60023]">${formatRupiah(p.price)}</span>
+                    <span class="text-xs font-black">Pilih →</span>
+                  </div>
+                </div>
+              </div>
+            `
+              )
+              .join('')}
+          </section>
+        </main>
+      `;
+    }
+
+    function renderProdukDetailView() {
+      const product = PRODUCTS.find((p) => p.id === state.productId) || PRODUCTS[0];
+      const totalCart = state.cart.reduce((s, i) => s + i.qty, 0);
+
+      return `
+        <header class="sticky top-0 z-30 bg-white border-b-2 border-black px-4 py-3 flex items-center justify-between">
+          <button type="button" onclick="navigateTo('/')" class="p-2 rounded-xl border-2 border-black font-black text-sm hover:bg-black hover:text-white transition-colors">←</button>
+          <div class="text-center">
+            <span class="text-sm font-black italic uppercase tracking-tight block">DETAIL PRODUK</span>
+            <span class="text-[10px] font-extrabold italic text-gray-600">2M SHOOP ⚡</span>
+          </div>
+          <button type="button" onclick="navigateTo('/keranjang')" class="relative p-2 rounded-xl border-2 border-black">
+            <svg class="w-5 h-5 text-black" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+            ${totalCart > 0 ? `<span class="absolute -top-2 -right-2 min-w-[18px] h-[18px] px-1 rounded-full bg-[#E60023] text-white text-[10px] font-black flex items-center justify-center border border-black">${totalCart}</span>` : ''}
+          </button>
+        </header>
+
+        <main class="flex-1 p-4 space-y-4">
+          <!-- Main Image + 3 Interactive Thumbnails -->
+          <div class="bg-white rounded-2xl border-2 border-black p-3 space-y-2.5">
+            <div class="h-56 rounded-xl border-2 border-black overflow-hidden bg-white">
+              ${getProductArtworkSVG(product.artType, state.activeThumb)}
+            </div>
+            <div class="grid grid-cols-3 gap-2.5">
+              ${[0, 1, 2]
+                .map(
+                  (idx) => `
+                <button type="button" onclick="state.activeThumb = ${idx}; renderApp();" class="h-16 rounded-xl border-2 overflow-hidden transition-all ${state.activeThumb === idx ? 'border-[#E60023]' : 'border-black opacity-75'}">
+                  ${getProductArtworkSVG(product.artType, idx)}
+                </button>
+              `
+                )
+                .join('')}
+            </div>
+          </div>
+
+          <!-- Title, Rating & Price -->
+          <div class="bg-white rounded-2xl border-2 border-black p-4">
+            <div class="flex items-center justify-between">
+              <span class="bg-black text-white text-[10px] font-black uppercase px-2.5 py-0.5 rounded">${product.category}</span>
+              <span class="text-xs font-black">★ ${product.rating} <span class="text-gray-600 font-semibold">(${product.sold} Terjual)</span></span>
+            </div>
+            <h1 class="text-lg font-black text-black mt-2">${escapeHtml(product.fullName || product.name)} ⚡</h1>
+            <div class="mt-1.5 flex items-baseline gap-2.5">
+              <span class="text-2xl font-black text-[#E60023]">${formatRupiah(product.price)}</span>
+              <span class="text-sm line-through text-gray-400 font-bold">${formatRupiah(product.originalPrice)}</span>
+            </div>
+            <p class="text-xs text-gray-700 leading-relaxed mt-3 pt-3 border-t-2 border-black">${escapeHtml(product.description)}</p>
+          </div>
+
+          <!-- Pilih Motor (Tombol Kotak) -->
+          <div class="bg-white rounded-2xl border-2 border-black p-4">
+            <p class="text-xs font-black uppercase mb-2.5">Pilih Motor: <span class="text-[#E60023]">${state.selectedMotor}</span></p>
+            <div class="grid grid-cols-3 gap-2">
+              ${product.motors
+                .map(
+                  (motor) => `
+                <button type="button" onclick="state.selectedMotor = '${motor}'; renderApp();" class="py-2.5 px-2 rounded-xl text-xs font-black border-2 border-black transition-all ${state.selectedMotor === motor ? 'bg-[#E60023] text-white' : 'bg-white text-black'}">${motor}</button>
+              `
+                )
+                .join('')}
+            </div>
+          </div>
+
+          <!-- Pilih Warna (Lingkaran) -->
+          <div class="bg-white rounded-2xl border-2 border-black p-4">
+            <p class="text-xs font-black uppercase mb-2.5">Pilih Warna: <span class="text-[#E60023]">${state.selectedColor}</span></p>
+            <div class="grid grid-cols-4 gap-2">
+              ${product.colors
+                .map((color) => {
+                  const active = state.selectedColor === color;
+                  const circleCls =
+                    color === 'Hitam'
+                      ? 'bg-black text-white border-black'
+                      : color === 'Merah'
+                      ? 'bg-[#E60023] text-white border-black'
+                      : color === 'Putih'
+                      ? 'bg-white text-black border-black'
+                      : 'bg-white text-black border-black border-dashed';
+                  return `
+                    <button type="button" onclick="state.selectedColor = '${color}'; renderApp();" class="py-2.5 px-1 rounded-xl border-2 flex flex-col items-center gap-1.5 ${active ? 'border-black bg-gray-100' : 'border-gray-300 bg-white'}">
+                      <span class="w-7 h-7 rounded-full border-2 flex items-center justify-center text-[10px] font-black ${circleCls}">
+                        ${active ? '✓' : color === 'Biru' ? 'B' : ''}
+                      </span>
+                      <span class="text-[11px] font-black text-black">${color}</span>
+                    </button>
+                  `;
+                })
+                .join('')}
+            </div>
+          </div>
+
+          <!-- Custom Nama Input -->
+          <div class="bg-white rounded-2xl border-2 border-black p-4">
+            <label for="detail-custom-name" class="block text-xs font-black uppercase mb-2">Custom Nama (Gratis):</label>
+            <input
+              id="detail-custom-name"
+              type="text"
+              maxlength="24"
+              value="${escapeHtml(state.customName)}"
+              oninput="state.customName = this.value"
+              placeholder="Tulis nama lu..."
+              class="w-full px-3.5 py-2.5 rounded-xl text-sm font-bold bg-white text-black placeholder:text-gray-400 border-2 border-black focus:outline-none"
+            />
+          </div>
+
+          <!-- Dual Action Buttons -->
+          <div class="grid grid-cols-2 gap-3 pt-1">
+            <button type="button" onclick="addToCart('${product.id}', true)" class="py-3.5 px-3 bg-white text-black font-black text-xs uppercase rounded-xl border-2 border-black hover:bg-gray-100 active:scale-95 transition-all">KERANJANG</button>
+            <button type="button" onclick="buyNowProduct('${product.id}')" class="py-3.5 px-3 bg-[#E60023] hover:bg-[#c8001e] text-white font-black italic text-xs uppercase rounded-xl border-2 border-black active:scale-95 transition-all">BELI SEKARANG →</button>
+          </div>
+        </main>
+      `;
+    }
+
+    function renderKeranjangView() {
+      const totalQty = state.cart.reduce((s, i) => s + i.qty, 0);
+      const subtotal = state.cart.reduce((s, i) => s + i.price * i.qty, 0);
+
+      return `
+        <header class="sticky top-0 z-30 bg-white border-b-2 border-black px-4 pt-4 pb-3 relative overflow-hidden">
+          <div class="absolute -top-2 -right-3 opacity-85 pointer-events-none">${getMangaCornerDecorSVG()}</div>
+          <div class="relative z-10 flex items-center gap-3">
+            <button type="button" onclick="navigateTo('/')" class="p-2 rounded-xl border-2 border-black hover:bg-black hover:text-white font-black">←</button>
+            <div>
+              <h1 class="text-xl font-black italic uppercase tracking-tight text-black leading-none">KERANJANG (${totalQty})</h1>
+              ${getRedBrushUnderlineSVG('w-36 h-2.5 mt-0.5')}
+              <p class="text-[11px] font-extrabold italic text-gray-600 mt-0.5">2M SHOOP ⚡</p>
+            </div>
+          </div>
+        </header>
+
+        <main class="flex-1 p-4 flex flex-col justify-between space-y-4">
+          ${
+            state.cart.length === 0
+              ? `
+            <div class="my-auto bg-white rounded-2xl border-2 border-black p-8 text-center">
+              <h2 class="text-base font-black italic uppercase">Keranjang Lu Masih Kosong!</h2>
+              <p class="text-xs text-gray-600 mt-1">Yuk pilih stiker dulu biar motor lu makin garang di jalan.</p>
+              <button type="button" onclick="navigateTo('/')" class="mt-5 w-full py-3.5 bg-[#E60023] text-white font-black italic text-xs uppercase rounded-xl border-2 border-black">CARI STIKER SEKARANG →</button>
+            </div>
+          `
+              : `
+            <div class="space-y-3">
+              ${state.cart
+                .map(
+                  (item) => `
+                <div class="bg-white rounded-2xl border-2 border-black p-3.5 flex gap-3">
+                  <div class="w-20 h-20 rounded-xl border-2 border-black shrink-0 overflow-hidden">${getProductArtworkSVG(item.artType, 0)}</div>
+                  <div class="flex-1 min-w-0">
+                    <div class="flex items-start justify-between gap-2">
+                      <h3 class="text-sm font-black text-black leading-snug truncate">${escapeHtml(item.name)}</h3>
+                      <button type="button" onclick="removeCartItem('${escapeHtml(item.key)}')" class="text-xs font-black text-black hover:text-[#E60023] px-1">✕</button>
+                    </div>
+                    <p class="text-xs text-gray-600 mt-0.5">Varian: Motor ${escapeHtml(item.motor)}, ${escapeHtml(item.color)}</p>
+                    ${item.customName ? `<p class="text-xs font-black text-black">Nama: ${escapeHtml(item.customName)}</p>` : ''}
+                    <div class="mt-2.5 flex items-center justify-between">
+                      <span class="text-base font-black text-[#E60023]">${formatRupiah(item.price * item.qty)}</span>
+                      <div class="inline-flex items-center rounded-xl border-2 border-black overflow-hidden">
+                        <button type="button" onclick="updateCartQty('${escapeHtml(item.key)}', -1)" class="w-7 h-7 font-black text-sm hover:bg-black hover:text-white">-</button>
+                        <span class="w-8 text-center text-xs font-black">${item.qty}</span>
+                        <button type="button" onclick="updateCartQty('${escapeHtml(item.key)}', 1)" class="w-7 h-7 font-black text-sm hover:bg-black hover:text-white">+</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              `
+                )
+                .join('')}
+            </div>
+
+            <div class="bg-white rounded-2xl border-2 border-black p-4 space-y-3">
+              <div class="flex justify-between text-xs font-bold">
+                <span>Total Stiker</span>
+                <span>${totalQty} Item</span>
+              </div>
+              <div class="flex items-center justify-between pt-2.5 border-t-2 border-black">
+                <span class="text-sm font-black uppercase">Subtotal</span>
+                <span class="text-xl font-black text-[#E60023]">${formatRupiah(subtotal)}</span>
+              </div>
+              <button type="button" onclick="state.directCheckoutItem = null; navigateTo('/checkout');" class="w-full py-3.5 bg-[#E60023] hover:bg-[#c8001e] text-white font-black italic text-xs uppercase rounded-xl border-2 border-black active:scale-95 transition-all">LANJUT CHECKOUT →</button>
+            </div>
+          `
+          }
+        </main>
+      `;
+    }
+
+    function renderCheckoutView() {
+      const items = state.directCheckoutItem ? [state.directCheckoutItem] : state.cart;
+      const subtotal = items.reduce((s, i) => s + i.price * i.qty, 0);
+      const selectedShip = SHIPPING_OPTIONS.find((s) => s.id === state.shippingId) || SHIPPING_OPTIONS[0];
+      const total = subtotal + selectedShip.cost;
+
+      return `
+        <header class="sticky top-0 z-30 bg-white border-b-2 border-black px-4 pt-4 pb-3 relative overflow-hidden">
+          <div class="absolute -top-2 -right-3 opacity-85 pointer-events-none">${getMangaCornerDecorSVG()}</div>
+          <div class="relative z-10 flex items-center gap-3">
+            <button type="button" onclick="if(state.directCheckoutItem){state.directCheckoutItem=null;navigateTo('/');}else{navigateTo('/keranjang');}" class="p-2 rounded-xl border-2 border-black hover:bg-black hover:text-white font-black">←</button>
+            <div>
+              <h1 class="text-xl font-black italic uppercase tracking-tight text-black leading-none">CHECKOUT</h1>
+              ${getRedBrushUnderlineSVG('w-32 h-2.5 mt-0.5')}
+              <p class="text-[11px] font-extrabold italic text-gray-600 mt-0.5">2M SHOOP ⚡</p>
+            </div>
+          </div>
+        </header>
+
+        <main class="flex-1 p-4">
+          <form onsubmit="submitCheckoutForm(event)" class="space-y-4">
+            <!-- Ringkasan Produk -->
+            <section class="bg-white rounded-2xl border-2 border-black p-4 space-y-2">
+              <h2 class="text-xs font-black uppercase">Ringkasan Item (${items.reduce((s, i) => s + i.qty, 0)})</h2>
+              ${items
+                .map(
+                  (it) => `
+                <div class="flex justify-between items-start text-xs pt-1">
+                  <div>
+                    <p class="font-black text-black">${escapeHtml(it.name)} <span class="text-[#E60023]">x${it.qty}</span></p>
+                    <p class="text-[11px] text-gray-600">Motor ${escapeHtml(it.motor)}, ${escapeHtml(it.color)}${it.customName ? ` • Nama: ${escapeHtml(it.customName)}` : ''}</p>
+                  </div>
+                  <span class="font-black">${formatRupiah(it.price * it.qty)}</span>
+                </div>
+              `
+                )
+                .join('')}
+            </section>
+
+            <!-- Data Pembeli -->
+            <section class="bg-white rounded-2xl border-2 border-black p-4 space-y-3">
+              <h2 class="text-xs font-black uppercase">1. Data Pembeli</h2>
+              ${
+                state.formError
+                  ? `<div class="p-2.5 rounded-xl bg-[#E60023] text-white text-xs font-black border-2 border-black">${escapeHtml(state.formError)}</div>`
+                  : ''
+              }
+              <div>
+                <label class="block text-[11px] font-black mb-1">Nama Lengkap *</label>
+                <input id="chk-name" type="text" required value="${escapeHtml(state.buyerName)}" oninput="state.buyerName = this.value" placeholder="Nama lu..." class="w-full px-3.5 py-2.5 rounded-xl text-xs font-bold border-2 border-black focus:outline-none" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-black mb-1">No WA *</label>
+                <input id="chk-wa" type="tel" required value="${escapeHtml(state.buyerWa)}" oninput="state.buyerWa = this.value" placeholder="0812xxxxxxxx" class="w-full px-3.5 py-2.5 rounded-xl text-xs font-bold border-2 border-black focus:outline-none" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-black mb-1">Alamat Lengkap *</label>
+                <textarea id="chk-address" rows="2" required oninput="state.buyerAddress = this.value" placeholder="Jalan, nomor rumah, kelurahan, kota..." class="w-full px-3.5 py-2.5 rounded-xl text-xs font-bold border-2 border-black focus:outline-none">${escapeHtml(state.buyerAddress)}</textarea>
+              </div>
+            </section>
+
+            <!-- Pilih Pengiriman -->
+            <section class="bg-white rounded-2xl border-2 border-black p-4 space-y-2.5">
+              <h2 class="text-xs font-black uppercase">2. Pilih Pengiriman</h2>
+              ${SHIPPING_OPTIONS.map((opt) => {
+                const active = state.shippingId === opt.id;
+                return `
+                  <button type="button" onclick="setShippingOption('${opt.id}')" class="w-full text-left p-3 rounded-xl border-2 border-black flex items-center justify-between ${active ? 'bg-gray-100' : 'bg-white'}">
+                    <div>
+                      <p class="text-xs font-black text-black">${opt.label}</p>
+                      <p class="text-[11px] text-gray-600">${opt.sub}</p>
+                    </div>
+                    <span class="text-xs font-black text-[#E60023] shrink-0">${opt.cost === 0 ? 'Gratis' : formatRupiah(opt.cost)}</span>
+                  </button>
+                `;
+              }).join('')}
+            </section>
+
+            <!-- Pilih Pembayaran -->
+            <section class="bg-white rounded-2xl border-2 border-black p-4 space-y-3">
+              <h2 class="text-xs font-black uppercase">3. Pilih Pembayaran</h2>
+              <div class="grid grid-cols-3 gap-2">
+                ${PAYMENT_OPTIONS.map((pay) => {
+                  const active = state.paymentMethod === pay.id;
+                  return `
+                    <button type="button" onclick="setPaymentOption('${pay.id}')" class="py-2.5 px-2 rounded-xl text-xs font-black border-2 border-black ${active ? 'bg-[#E60023] text-white' : 'bg-white text-black'}">${pay.label}</button>
+                  `;
+                }).join('')}
+              </div>
+
+              <!-- Ringkasan Harga -->
+              <div class="pt-2.5 border-t-2 border-black space-y-1 text-xs">
+                <div class="flex justify-between"><span>Subtotal</span><span class="font-bold">${formatRupiah(subtotal)}</span></div>
+                <div class="flex justify-between"><span>Ongkir (${selectedShip.label})</span><span class="font-bold">${selectedShip.cost === 0 ? 'Gratis' : formatRupiah(selectedShip.cost)}</span></div>
+                <div class="flex justify-between items-center pt-2 border-t-2 border-black">
+                  <span class="text-sm font-black uppercase">Total Bayar</span>
+                  <span class="text-xl font-black text-[#E60023]">${formatRupiah(total)}</span>
+                </div>
+              </div>
+
+              ${
+                state.paymentMethod === 'QRIS'
+                  ? `
+                <div class="mt-2 rounded-2xl border-2 border-black p-4 bg-white text-center space-y-3">
+                  <div class="flex items-center justify-between pb-2 border-b-2 border-black">
+                    <span class="text-xs font-black italic uppercase">SCAN QRIS 2M SHOOP</span>
+                    <span id="qris-timer-display" class="bg-black text-white px-2.5 py-0.5 rounded-full text-xs font-black">${getFormattedTimer()}</span>
+                  </div>
+
+                  ${getDummyQRISCodeSVG()}
+
+                  <div>
+                    <p class="text-[11px] font-bold text-gray-600">Nominal Total:</p>
+                    <p class="text-2xl font-black text-[#E60023]">${formatRupiah(total)}</p>
+                  </div>
+
+                  <div class="text-left rounded-xl border-2 border-black p-3">
+                    <label class="block text-[11px] font-black mb-1.5">Upload Bukti Transfer (Preview):</label>
+                    <label class="flex items-center justify-center gap-2 w-full py-2.5 px-3 rounded-xl border-2 border-dashed border-black cursor-pointer text-xs font-black hover:bg-gray-100">
+                      <span>${state.paymentProofPreview ? 'Ganti Gambar Bukti' : '+ Pilih Foto Bukti Transfer'}</span>
+                      <input type="file" accept="image/*" onchange="handleProofFileChange(event)" class="hidden" />
+                    </label>
+                    ${
+                      state.paymentProofPreview
+                        ? `
+                      <div class="mt-2.5 relative rounded-xl overflow-hidden border-2 border-black">
+                        <img src="${state.paymentProofPreview}" alt="Preview Bukti Transfer" class="w-full max-h-40 object-contain bg-white" />
+                        <button type="button" onclick="removePaymentProof()" class="absolute top-1.5 right-1.5 bg-black text-white w-6 h-6 rounded-full text-xs font-black">✕</button>
+                      </div>
+                    `
+                        : ''
+                    }
+                  </div>
+                </div>
+              `
+                  : `
+                <div class="rounded-xl border-2 border-black p-3 text-xs">
+                  ${
+                    state.paymentMethod === 'COD'
+                      ? `<p>Siapin uang tunai pas <span class="font-black text-[#E60023]">${formatRupiah(total)}</span> saat kurir sampai lokasi lu.</p>`
+                      : `<p class="font-black">Transfer Bank BCA:</p><p class="font-black text-sm mt-0.5">8840-2910-22 a.n. 2M SHOOP BEKASI</p>`
+                  }
+                </div>
+              `
+              }
+            </section>
+
+            <button type="submit" class="w-full py-4 bg-[#E60023] hover:bg-[#c8001e] text-white font-black italic text-sm uppercase tracking-wider rounded-xl border-2 border-black active:scale-95 transition-all">
+              ${state.paymentMethod === 'QRIS' ? 'SAYA SUDAH BAYAR' : 'KONFIRMASI PESANAN'}
+            </button>
+          </form>
+        </main>
+      `;
+    }
+
+    function renderPesananSayaView() {
+      const filteredOrders =
+        state.orderTab === 'Semua'
+          ? state.orders
+          : state.orders.filter((o) => o.status.toLowerCase() === state.orderTab.toLowerCase());
+
+      return `
+        <!-- Header Persis Seperti Gambar Referensi PESANAN SAYA -->
+        <header class="sticky top-0 z-30 bg-white border-b-2 border-black px-4 pt-3.5 pb-0 relative overflow-hidden">
+          <div class="absolute -top-1 -right-2 pointer-events-none">${getMangaCornerDecorSVG()}</div>
+
+          <div class="relative z-10 flex items-start justify-between">
+            <div class="flex items-start gap-2.5">
+              <button type="button" onclick="navigateTo('/')" aria-label="Kembali" class="mt-1 p-1.5 rounded-xl hover:bg-gray-100 font-black text-lg leading-none">←</button>
+              <div>
+                <h1 class="text-[26px] font-black italic uppercase tracking-tight text-black leading-none">PESANAN SAYA</h1>
+                ${getRedBrushUnderlineSVG('w-48 h-3 -mt-0.5')}
+                <p class="text-xs font-extrabold italic text-gray-600 mt-0.5">2M SHOOP <span class="text-[#E60023]">⚡</span></p>
+              </div>
+            </div>
+
+            <!-- Comic Speech Bubble Chat Icon -->
+            <a href="https://wa.me/6281234567890?text=Halo%20Admin%202M%20SHOOP%2C%20mau%20tanya%20pesanan%20saya." target="_blank" rel="noopener noreferrer" aria-label="Chat Admin" class="relative mt-0.5 w-10 h-10 rounded-full bg-black text-white flex items-center justify-center border-2 border-black hover:bg-[#E60023] transition-colors">
+              <span class="font-black text-xs tracking-widest">•••</span>
+              <span class="absolute -top-1 -right-0.5 text-[#E60023] font-black text-xs leading-none">//</span>
+            </a>
+          </div>
+
+          <!-- 4 Status Tabs: Semua | Diproses | Dikirim | Selesai -->
+          <div class="relative z-10 grid grid-cols-4 gap-1 mt-4">
+            ${['Semua', 'Diproses', 'Dikirim', 'Selesai']
+              .map((tab) => {
+                const active = state.orderTab === tab;
+                return `
+                  <button type="button" onclick="state.orderTab = '${tab}'; renderApp();" class="relative py-2.5 px-1 rounded-t-xl text-[13px] transition-all ${active ? 'bg-gray-100 font-black text-black' : 'bg-white font-bold text-gray-500 hover:text-black'}">
+                    ${tab}
+                    ${active ? `<span class="absolute bottom-0 left-1/2 -translate-x-1/2 w-14 h-[3px] rounded-full bg-[#E60023]"></span>` : ''}
+                  </button>
+                `;
+              })
+              .join('')}
+          </div>
+        </header>
+
+        <main class="flex-1 p-3.5 space-y-4">
+          ${
+            filteredOrders.length === 0
+              ? `
+            <div class="bg-white rounded-2xl border-2 border-black p-8 text-center">
+              <p class="font-black italic text-sm uppercase">Belum ada pesanan di tab "${escapeHtml(state.orderTab)}"</p>
+              <button type="button" onclick="navigateTo('/')" class="mt-4 px-5 py-2.5 bg-[#E60023] text-white text-xs font-black italic uppercase rounded-xl border-2 border-black">ORDER STIKER SEKARANG →</button>
+            </div>
+          `
+              : filteredOrders
+                  .map((order) => {
+                    const firstItem = order.items[0];
+                    const totalQty = order.items.reduce((s, i) => s + i.qty, 0);
+                    const totalWeight = order.items.reduce((s, i) => s + (i.weightGrams || 250) * i.qty, 0);
+
+                    const badgeText =
+                      order.stepIndex === 0
+                        ? 'DIBUAT'
+                        : order.stepIndex === 1
+                        ? 'LUNAS'
+                        : order.stepIndex === 2
+                        ? 'DICETAK'
+                        : order.stepIndex === 3
+                        ? 'DIKIRIM'
+                        : 'SELESAI';
+
+                    const waMsg = encodeURIComponent(
+                      `Halo admin 2M SHOOP! Mau tanya pesanan saya ID: ${order.id} (${firstItem ? firstItem.name : ''}).`
+                    );
+
+                    const steps = [
+                      {
+                        title: '1. Pesanan Dibuat',
+                        sub: (order.stepTimestamps && order.stepTimestamps[0]) || order.createdAt
+                      },
+                      {
+                        title:
+                          order.paymentMethod === 'QRIS'
+                            ? '2. Pembayaran QRIS Berhasil'
+                            : `2. Pembayaran ${order.paymentMethod} Dikonfirmasi`,
+                        sub: (order.stepTimestamps && order.stepTimestamps[1]) || order.createdAt
+                      },
+                      {
+                        title: '3. Sedang Dicetak',
+                        sub: (order.stepTimestamps && order.stepTimestamps[2]) || 'Est. selesai hari ini'
+                      },
+                      {
+                        title: '4. Dikirim',
+                        sub:
+                          order.stepIndex >= 3
+                            ? `Dikirim via ${order.shipping ? order.shipping.label : 'Kurir'}`
+                            : 'Menunggu proses cetak selesai'
+                      },
+                      {
+                        title: '5. Selesai',
+                        sub: order.stepIndex >= 4 ? 'Paket diterima & dinilai' : 'Paket diterima & dinilai'
+                      }
+                    ];
+
+                    const timelineHTML = steps
+                      .map((st, idx) => {
+                        const isCompleted = idx < order.stepIndex;
+                        const isCurrent = idx === order.stepIndex;
+                        const isPending = idx > order.stepIndex;
+
+                        let nodeHTML = '';
+                        if (isCompleted) {
+                          nodeHTML = `<span class="w-6 h-6 rounded-full bg-[#E60023] text-white text-xs font-black flex items-center justify-center shrink-0">✓</span>`;
+                        } else if (isCurrent) {
+                          nodeHTML = `
+                            <span class="w-7 h-7 rounded-full bg-[#E60023]/20 flex items-center justify-center shrink-0">
+                              <span class="w-5 h-5 rounded-full bg-[#E60023] flex items-center justify-center">
+                                <span class="w-2 h-2 rounded-full bg-white"></span>
+                              </span>
+                            </span>
+                          `;
+                        } else {
+                          nodeHTML = `<span class="w-6 h-6 rounded-full border-2 border-gray-300 bg-white text-gray-400 text-[10px] font-black flex items-center justify-center shrink-0">${idx === 4 ? '⚑' : '•'}</span>`;
+                        }
+
+                        const connectorHTML =
+                          idx < 4
+                            ? `<span class="w-0.5 h-5 mt-1 border-l-2 border-dashed ${isCompleted ? 'border-[#E60023]' : 'border-gray-300'}"></span>`
+                            : '';
+
+                        const activeCallout = isCurrent
+                          ? `
+                            <span class="inline-flex items-center gap-1 text-[11px] font-black text-[#E60023]">
+                              <span class="bg-[#E60023] text-white text-[9px] px-1 rounded">•••</span>
+                              <span>${idx === 2 ? 'Stiker lu lagi dicetak nih!' : 'Sedang diproses!'}</span>
+                            </span>
+                          `
+                          : '';
+
+                        const printerHTML = isCurrent && idx === 2 ? getComicPrinterSVG() : '';
+
+                        return `
+                          <div class="relative">
+                            <div class="flex items-center justify-between gap-2 rounded-xl ${isCurrent ? 'bg-gray-100 p-2.5 -mx-1.5 border border-black' : 'py-1.5 px-1'}">
+                              <div class="flex items-start gap-3 min-w-0">
+                                <div class="relative flex flex-col items-center">
+                                  ${nodeHTML}
+                                  ${connectorHTML}
+                                </div>
+                                <div class="min-w-0 pt-0.5">
+                                  <div class="flex items-center flex-wrap gap-1.5">
+                                    <p class="text-[13px] leading-tight ${isCurrent ? 'font-black text-black' : isCompleted ? 'font-extrabold text-black' : 'font-bold text-gray-400'}">${st.title}</p>
+                                    ${activeCallout}
+                                  </div>
+                                  <p class="text-[11px] mt-0.5 ${isPending ? 'text-gray-400' : 'text-gray-600 font-medium'}">${escapeHtml(st.sub)}</p>
+                                </div>
+                              </div>
+                              ${printerHTML}
+                            </div>
+                          </div>
+                        `;
+                      })
+                      .join('');
+
+                    return `
+                      <article class="bg-white rounded-2xl border-2 border-black overflow-hidden relative">
+                        <!-- Halftone & Speedlines inside Order Card -->
+                        <div class="absolute right-0 top-56 w-28 h-24 pointer-events-none opacity-25" style="background-image: radial-gradient(#000 1.2px, transparent 1.2px); background-size: 6px 6px;"></div>
+                        <svg viewBox="0 0 120 90" class="w-28 h-20 absolute right-0 bottom-14 pointer-events-none opacity-65">
+                          <line x1="120" y1="88" x2="35" y2="20" stroke="#000" stroke-width="1.2" />
+                          <line x1="120" y1="76" x2="48" y2="18" stroke="#000" stroke-width="1.6" />
+                          <line x1="120" y1="64" x2="62" y2="16" stroke="#000" stroke-width="1" />
+                          <line x1="120" y1="52" x2="78" y2="18" stroke="#000" stroke-width="1.3" />
+                        </svg>
+
+                        <!-- Store & ID Top Bar -->
+                        <div class="px-3.5 py-2.5 border-b-2 border-black flex items-center justify-between gap-2">
+                          <div class="flex items-center gap-1.5 min-w-0">
+                            <span class="font-black text-xs">🏪 2M SHOOP</span>
+                            <span class="w-4 h-4 rounded-full bg-[#E60023] text-white text-[10px] font-black flex items-center justify-center shrink-0">✓</span>
+                            <span class="text-xs font-bold text-gray-500">›</span>
+                          </div>
+                          <div class="flex items-center gap-2 shrink-0">
+                            <span class="text-[11px] font-bold text-gray-600">ID: ${escapeHtml(order.id)}</span>
+                            <span class="bg-[#E60023] text-white text-[10px] font-black uppercase px-2.5 py-1 rounded-md border border-black" style="clip-path: polygon(8% 0%, 100% 0%, 100% 100%, 0% 100%);">
+                              ${badgeText} 🖨️
+                            </span>
+                          </div>
+                        </div>
+
+                        <!-- Product Row -->
+                        <div class="p-3.5 border-b-2 border-black flex gap-3.5">
+                          <div class="w-24 h-24 rounded-xl border-2 border-black bg-white overflow-hidden shrink-0">
+                            ${getProductArtworkSVG(firstItem ? firstItem.artType : 'nmax-holo', 0)}
+                          </div>
+                          <div class="flex-1 min-w-0 flex flex-col justify-between">
+                            <div>
+                              <h2 class="text-[15px] font-black text-black leading-snug">${escapeHtml(firstItem ? firstItem.name : '')} <span class="text-[#E60023]">⚡</span></h2>
+                              <p class="text-xs text-gray-600 mt-1">Varian: Motor ${escapeHtml(firstItem ? firstItem.motor : '')}, ${escapeHtml(firstItem ? firstItem.color : '')},</p>
+                              ${firstItem && firstItem.customName ? `<p class="text-xs text-gray-600">Nama: <span class="font-black text-black">${escapeHtml(firstItem.customName)}</span></p>` : ''}
+                              ${order.items.length > 1 ? `<p class="text-[11px] font-black text-[#E60023] mt-0.5">+${order.items.length - 1} produk stiker lainnya</p>` : ''}
+                            </div>
+                            <div class="mt-2 flex items-end justify-between gap-2">
+                              <span class="inline-flex items-center gap-1 bg-gray-100 border border-black px-2 py-0.5 rounded-lg text-[11px] font-bold text-black">
+                                🚚 ${totalQty} item • ${totalWeight} gr
+                              </span>
+                              <div class="text-right leading-tight">
+                                <span class="text-[17px] font-black text-[#E60023] block">${formatRupiah(order.total)}</span>
+                                <span class="text-[11px] font-bold text-gray-600">x${totalQty}</span>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+
+                        <!-- LACAK PESANAN Timeline -->
+                        <div class="p-3.5 space-y-3 relative z-10">
+                          <div class="flex items-center justify-between gap-2">
+                            ${getBlackBrushBannerHTML('LACAK PESANAN')}
+                            <button type="button" onclick="openOrderDetailModal('${escapeHtml(order.id)}')" class="text-[11px] font-bold text-gray-600 hover:text-black">${escapeHtml(order.createdAt)} ›</button>
+                          </div>
+
+                          <div class="space-y-1 pt-1">
+                            ${timelineHTML}
+                          </div>
+
+                          <!-- Demo Admin Status Update Button -->
+                          <button type="button" onclick="advanceOrderStatusDemo('${escapeHtml(order.id)}')" class="w-full py-2 px-3 rounded-xl bg-white hover:bg-black hover:text-white text-black text-[11px] font-black border-2 border-dashed border-black transition-colors">
+                            ↻ Update Status (Demo Admin)
+                          </button>
+
+                          <!-- Bottom Dual Action Buttons -->
+                          <div class="grid grid-cols-2 gap-2.5 pt-1">
+                            <a href="https://wa.me/6281234567890?text=${waMsg}" target="_blank" rel="noopener noreferrer" class="py-3 px-3 rounded-xl bg-white text-black font-black text-xs uppercase border-2 border-black hover:bg-gray-100 active:scale-95 transition-all text-center">
+                              💬 CHAT PENJUAL
+                            </a>
+                            <button type="button" onclick="openOrderDetailModal('${escapeHtml(order.id)}')" class="py-3 px-3 rounded-xl bg-[#E60023] hover:bg-[#c8001e] text-white font-black italic text-xs uppercase border-2 border-black active:scale-95 transition-all">
+                              LIHAT DETAIL →
+                            </button>
+                          </div>
+                        </div>
+                      </article>
+                    `;
+                  })
+                  .join('')
+          }
+        </main>
+      `;
+    }
+
+    function renderProfilView() {
+      const activeCount = state.orders.filter((o) => o.status !== 'Selesai').length;
+      const cartCount = state.cart.reduce((s, i) => s + i.qty, 0);
+
+      return `
+        <header class="sticky top-0 z-30 bg-white border-b-2 border-black px-4 pt-4 pb-3 relative overflow-hidden">
+          <div class="absolute -top-2 -right-3 opacity-85 pointer-events-none">${getMangaCornerDecorSVG()}</div>
+          <div class="relative z-10">
+            <h1 class="text-xl font-black italic uppercase tracking-tight text-black leading-none">PROFIL CUSTOMER</h1>
+            ${getRedBrushUnderlineSVG('w-40 h-2.5 mt-0.5')}
+            <p class="text-[11px] font-extrabold italic text-gray-600 mt-0.5">2M SHOOP ⚡</p>
+          </div>
+        </header>
+
+        <main class="flex-1 p-4 space-y-4">
+          <!-- Member Banner -->
+          <div class="bg-white rounded-2xl border-2 border-black p-4 flex items-center gap-3.5">
+            <div class="w-14 h-14 rounded-2xl bg-black text-white flex items-center justify-center font-black italic text-xl shrink-0 border-2 border-black">2M</div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center gap-1.5">
+                <h2 class="text-base font-black text-black truncate">${escapeHtml(state.profile.name)}</h2>
+                <span class="bg-[#E60023] text-white text-[9px] font-black uppercase px-2 py-0.5 rounded">MEMBER</span>
+              </div>
+              <p class="text-xs text-gray-600 mt-0.5">${escapeHtml(state.profile.favoriteMotor)} • ${escapeHtml(state.profile.whatsapp)}</p>
+            </div>
+          </div>
+
+          <!-- Stats -->
+          <div class="grid grid-cols-3 gap-2.5">
+            <button type="button" onclick="state.orderTab='Semua'; navigateTo('/pesanan');" class="bg-white rounded-2xl border-2 border-black p-3 text-center">
+              <span class="text-lg font-black text-[#E60023] block">${state.orders.length}</span>
+              <span class="text-[11px] font-black text-black">Pesanan</span>
+            </button>
+            <button type="button" onclick="state.orderTab='Diproses'; navigateTo('/pesanan');" class="bg-white rounded-2xl border-2 border-black p-3 text-center">
+              <span class="text-lg font-black text-black block">${activeCount}</span>
+              <span class="text-[11px] font-black text-black">Diproses</span>
+            </button>
+            <button type="button" onclick="navigateTo('/keranjang')" class="bg-white rounded-2xl border-2 border-black p-3 text-center">
+              <span class="text-lg font-black text-black block">${cartCount}</span>
+              <span class="text-[11px] font-black text-black">Keranjang</span>
+            </button>
+          </div>
+
+          <!-- Edit Saved Address Form -->
+          <form onsubmit="saveProfileForm(event)" class="bg-white rounded-2xl border-2 border-black p-4 space-y-3">
+            <h3 class="text-xs font-black uppercase">Alamat & Data Tersimpan</h3>
+            <div>
+              <label class="block text-[11px] font-black mb-1">Nama Panggilan</label>
+              <input id="prof-name" type="text" value="${escapeHtml(state.profile.name)}" class="w-full px-3 py-2 rounded-xl text-xs font-bold border-2 border-black" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-black mb-1">No. WhatsApp</label>
+              <input id="prof-wa" type="tel" value="${escapeHtml(state.profile.whatsapp)}" class="w-full px-3 py-2 rounded-xl text-xs font-bold border-2 border-black" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-black mb-1">Motor Andalan</label>
+              <input id="prof-motor" type="text" value="${escapeHtml(state.profile.favoriteMotor)}" class="w-full px-3 py-2 rounded-xl text-xs font-bold border-2 border-black" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-black mb-1">Alamat Pengiriman</label>
+              <textarea id="prof-address" rows="2" class="w-full px-3 py-2 rounded-xl text-xs font-bold border-2 border-black">${escapeHtml(state.profile.address)}</textarea>
+            </div>
+            <button type="submit" class="w-full py-2.5 bg-black text-white font-black text-xs uppercase rounded-xl">SIMPAN PROFIL</button>
+          </form>
+
+          <!-- Workshop Bekasi Info -->
+          <div class="bg-white rounded-2xl border-2 border-black p-4 space-y-2.5">
+            <h3 class="text-xs font-black uppercase text-[#E60023]">Workshop Resmi 2M SHOOP Bekasi</h3>
+            <p class="text-xs text-gray-700 leading-relaxed">Jl. Raya Perjuangan, Bekasi Utara, Kota Bekasi. Buka setiap hari pukul 09.00 – 21.00 WIB. Bisa langsung pasang di workshop!</p>
+            <a href="https://wa.me/6281234567890?text=Halo%202M%20SHOOP%2C%20saya%20mau%20tanya%20lokasi%20workshop%20Bekasi." target="_blank" rel="noopener noreferrer" class="block text-center w-full py-2.5 rounded-xl border-2 border-black text-xs font-black uppercase hover:bg-black hover:text-white transition-colors">
+              💬 CHAT WORKSHOP BEKASI
+            </a>
+          </div>
+
+          <button type="button" onclick="resetDemoData()" class="w-full py-2.5 rounded-xl bg-white border-2 border-black text-xs font-black text-gray-700 hover:bg-gray-100">
+            Reset Data Keranjang & Pesanan Demo
+          </button>
+        </main>
+      `;
+    }
+
+    function renderBottomNav() {
+      const activeOrdersCount = state.orders.filter((o) => o.status !== 'Selesai').length;
+      const tabs = [
+        {
+          id: '/',
+          label: 'Beranda',
+          active: state.route === '/' || state.route === '/produk',
+          icon: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>`
+        },
+        {
+          id: '/kategori',
+          label: 'Kategori',
+          active: state.route === '/kategori',
+          icon: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>`
+        },
+        {
+          id: '/pesanan',
+          label: 'Pesanan',
+          active: state.route === '/pesanan',
+          badge: activeOrdersCount > 0,
+          icon: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg>`
+        },
+        {
+          id: '/profil',
+          label: 'Profil',
+          active: state.route === '/profil',
+          icon: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`
+        }
+      ];
+
+      const navEl = document.getElementById('bottom-nav');
+      if (!navEl) return;
+
+      navEl.innerHTML = tabs
+        .map(
+          (t) => `
+          <button type="button" onclick="navigateTo('${t.id}')" class="flex flex-col items-center justify-center gap-1 py-1 relative">
+            <div class="relative ${t.active ? 'text-black' : 'text-gray-400'}">
+              ${t.icon}
+              ${t.badge ? `<span class="absolute -top-1 -right-1.5 w-2 h-2 rounded-full bg-[#E60023]"></span>` : ''}
+            </div>
+            <span class="text-[11px] ${t.active ? 'font-black text-black' : 'font-semibold text-gray-500'}">${t.label}</span>
+            ${t.active ? getRedBrushUnderlineSVG('w-12 h-1.5 -mt-0.5') : ''}
+          </button>
+        `
+        )
+        .join('');
+    }
+
+    function renderApp() {
+      const mainView = document.getElementById('main-view');
+      if (!mainView) return;
+
+      if (state.route === '/') {
+        mainView.innerHTML = renderBerandaView();
+      } else if (state.route === '/kategori') {
+        mainView.innerHTML = renderKategoriView();
+      } else if (state.route === '/produk') {
+        mainView.innerHTML = renderProdukDetailView();
+      } else if (state.route === '/keranjang') {
+        mainView.innerHTML = renderKeranjangView();
+      } else if (state.route === '/checkout') {
+        mainView.innerHTML = renderCheckoutView();
+      } else if (state.route === '/pesanan') {
+        mainView.innerHTML = renderPesananSayaView();
+      } else if (state.route === '/profil') {
+        mainView.innerHTML = renderProfilView();
+      }
+
+      renderBottomNav();
+    }
+
+    // Boot Application
+    window.addEventListener('DOMContentLoaded', () => {
+      loadStorage();
+      renderApp();
+    });
+  </script>
+</body>
+</html>
