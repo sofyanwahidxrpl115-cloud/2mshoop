@@ -49,7 +49,7 @@
     // 1. DATA & KONSTANTA APLIKASI
     // =========================================================================
     const ORDER_WEBHOOK_URL =
-      'https://script.google.com/macros/s/AKfycbz6MWJoVFp-8LSE3-f9yl7--qoa3bIiGbsaUGNdIt8xbsNzqT9fiQyjQNTTF2uu0ka9BQ/exec';
+      'https://script.google.com/macros/s/AKfycbztuDgTRT5eoBx4X-obNNphRMfxDCxcJ3T-8drTApndHTulkptusWcIS_wM-uDQKJZlkw/exec';
     const ADMIN_WA_NUMBER = '6285875274929';
 
     const STORAGE_KEYS = {
@@ -798,18 +798,20 @@
         .join(', ');
 
       const payload = {
-        order_id: orderId,
-        nama: state.buyerName,
-        wa: state.buyerWa,
-        motor: motorSummary,
-        produk: productSummary,
-        custom_nama: customNameSummary,
-        'custom nama': customNameSummary,
-        total: total,
-        alamat: state.buyerAddress,
-        pengiriman: shipping.label,
-        pembayaran: state.paymentMethod
-      };
+          order_id: orderId,
+          nama: state.buyerName,
+          wa: state.buyerWa,
+          motor: motorSummary,
+          produk: productSummary,
+          custom_nama: customNameSummary,
+          customNama: customNameSummary,
+          'custom nama': customNameSummary,
+          total: total,
+          bukti: state.paymentProofPreview || '',
+          alamat: state.buyerAddress,
+          pengiriman: shipping.label,
+          pembayaran: state.paymentMethod
+        };
 
       const newOrder = {
         id: orderId,
