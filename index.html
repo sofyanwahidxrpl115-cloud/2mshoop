@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>2M SHOOP — Spesialis Stiker Universal Comic Manga</title>
+  <title>2M SHOOP — Comic Manga Sticker Store</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
@@ -30,36 +30,32 @@
     body {
       background-color: #fffdf7;
       color: #111827;
-      background-image: radial-gradient(#111827 0.75px, transparent 0.75px);
+      background-image: radial-gradient(#111827 0.7px, transparent 0.7px);
       background-size: 18px 18px;
     }
     .manga-panel {
       background: #ffffff;
       border: 3px solid #111827;
-      box-shadow: 6px 6px 0px #111827;
+      box-shadow: 5px 5px 0px #111827;
     }
-    .manga-panel-sm {
+    .manga-sm {
       border: 2.5px solid #111827;
-      box-shadow: 4px 4px 0px #111827;
+      box-shadow: 3px 3px 0px #111827;
     }
     .manga-btn {
       border: 2.5px solid #111827;
-      box-shadow: 4px 4px 0px #111827;
-      transition: transform 0.12s ease, box-shadow 0.12s ease;
-    }
-    .manga-btn:hover {
-      transform: translate(-1px, -1px);
-      box-shadow: 5px 5px 0px #111827;
+      box-shadow: 3px 3px 0px #111827;
+      transition: transform .1s ease, box-shadow .1s ease;
     }
     .manga-btn:active {
-      transform: translate(3px, 3px);
+      transform: translate(2px, 2px);
       box-shadow: 1px 1px 0px #111827;
     }
-    .halftone-hero {
+    .halftone-dark {
       background-color: #111827;
       background-image:
-        radial-gradient(rgba(255, 255, 255, 0.16) 1.2px, transparent 1.2px),
-        linear-gradient(135deg, rgba(230, 0, 35, 0.22), transparent 55%);
+        radial-gradient(rgba(255,255,255,0.16) 1.2px, transparent 1.2px),
+        linear-gradient(135deg, rgba(230,0,35,0.28), transparent 60%);
       background-size: 10px 10px, 100% 100%;
     }
     .speed-lines {
@@ -67,372 +63,768 @@
         -12deg,
         transparent,
         transparent 10px,
-        rgba(17, 24, 39, 0.05) 10px,
-        rgba(17, 24, 39, 0.05) 12px
+        rgba(17,24,39,0.06) 10px,
+        rgba(17,24,39,0.06) 12px
       );
     }
-    .comic-title {
-      letter-spacing: 0.04em;
-      text-shadow: 3px 3px 0px #111827;
+    .comic-shadow {
+      text-shadow: 3px 3px 0 #111827;
     }
   </style>
 </head>
-<body class="font-sans antialiased">
+<body class="font-sans antialiased min-h-screen flex flex-col">
 
-  <!-- TOP BAR -->
-  <div class="bg-ink text-mangaYellow text-[11px] font-extrabold uppercase tracking-wider py-2 px-4 border-b-2 border-ink text-center">
-    ⚡ Cetak Stiker Universal Lembaran • Bisa Custom Desain • Cutting & Non-Cutting • Kirim Se-Indonesia ⚡
-  </div>
-
-  <!-- HEADER -->
-  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b-3 border-ink">
-    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-      <a href="#" class="flex items-center gap-2.5">
-        <div class="w-10 h-10 bg-brand text-white font-manga text-2xl flex items-center justify-center manga-panel-sm -rotate-3">2M</div>
-        <div>
-          <span class="block font-black italic text-lg leading-none tracking-tight">2M <span class="text-brand">SHOOP</span></span>
-          <span class="block text-[10px] font-bold uppercase tracking-widest text-gray-600">Manga Sticker Lab</span>
-        </div>
+  <!-- HEADER GLOBAL -->
+  <header class="sticky top-0 z-40 bg-white border-b-3 border-ink">
+    <div class="max-w-3xl mx-auto px-4 py-3 flex items-center gap-3">
+      <a href="#/" class="flex items-center gap-2 shrink-0">
+        <div class="w-9 h-9 bg-brand text-white font-manga text-xl flex items-center justify-center manga-sm -rotate-3">2M</div>
+        <span class="font-manga text-2xl text-brand tracking-wider leading-none hidden sm:block">2M SHOOP</span>
       </a>
 
-      <nav class="hidden md:flex items-center gap-5 text-xs font-extrabold uppercase tracking-wide">
-        <a href="#katalog" class="hover:text-brand">Katalog</a>
-        <a href="#keunggulan" class="hover:text-brand">Keunggulan</a>
-        <a href="#order" class="text-brand">Order Custom</a>
-      </nav>
-
-      <div class="flex items-center gap-2">
-        <input id="search-input" type="text" oninput="renderCatalog()" placeholder="Cari stiker hologram, anime..."
-          class="hidden sm:block w-56 px-3 py-1.5 text-xs font-semibold bg-paper manga-panel-sm focus:outline-none focus:ring-2 focus:ring-brand" />
-        <a href="#order" class="manga-btn bg-mangaYellow text-ink px-3.5 py-1.5 text-xs font-black uppercase">
-          Order Sekarang
-        </a>
-        <button onclick="openCartDrawer()" class="relative manga-btn bg-ink text-white px-3 py-1.5 text-xs font-black">
-          🛒 <span id="cart-count" class="ml-1 bg-brand text-white px-1.5 py-0.5 text-[10px]">0</span>
-        </button>
+      <div class="flex-1">
+        <input id="global-search" type="text" oninput="handleSearch(this.value)" placeholder="Cari stiker, hologram, vinyl..."
+          class="w-full px-3 py-1.5 text-xs font-semibold bg-paper manga-sm focus:outline-none focus:ring-2 focus:ring-brand" />
       </div>
+
+      <a href="#/keranjang" class="relative manga-btn bg-white px-2.5 py-1.5 text-sm shrink-0" title="Keranjang">
+        🛒
+        <span id="nav-cart-badge" class="absolute -top-2 -right-2 bg-brand text-white text-[10px] font-black px-1.5 py-0.5 border border-ink leading-none">0</span>
+      </a>
     </div>
+
+    <!-- MINI NAV -->
+    <nav class="bg-ink text-white text-[11px] font-black uppercase tracking-wider">
+      <div class="max-w-3xl mx-auto px-4 flex items-center gap-5 overflow-x-auto py-2 whitespace-nowrap">
+        <a href="#/" class="hover:text-mangaYellow">Beranda</a>
+        <a href="#/custom" class="text-mangaYellow hover:underline">Custom Sticker</a>
+        <a href="#/keranjang" class="hover:text-mangaYellow">Keranjang</a>
+        <a href="#/pesanan" class="hover:text-mangaYellow">Pesanan</a>
+      </div>
+    </nav>
   </header>
 
-  <!-- HERO MANGA PANEL -->
-  <section class="max-w-6xl mx-auto px-4 pt-6 pb-8">
-    <div class="manga-panel halftone-hero text-white p-6 md:p-10 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center relative overflow-hidden">
-      <div class="lg:col-span-7 space-y-4 relative z-10">
-        <div class="inline-block bg-mangaYellow text-ink text-[11px] font-black uppercase px-3 py-1 border-2 border-ink -rotate-2 shadow-[3px_3px_0_#111827]">
-          ★ Chapter 01 — Universal Sticker Print
-        </div>
-        <h1 class="font-manga text-5xl sm:text-6xl text-white comic-title leading-[0.95]">
-          CETAK <span class="text-mangaYellow">STIKER UNIVERSAL</span> GAYA COMIC
-        </h1>
-        <p class="text-sm text-gray-200 max-w-xl leading-relaxed">
-          Bebas tempel di mana saja — helm, gadget, laptop, bodi kendaraan, hingga kemasan! Bebas pilih <strong class="text-white">Bahan, Jumlah Lembar, Cutting, & Jasa Desain</strong>.
-        </p>
-        <div class="flex flex-wrap gap-3 pt-1">
-          <a href="#katalog" class="manga-btn bg-brand text-white px-5 py-2.5 text-xs font-black uppercase tracking-wider">
-            Lihat Katalog →
-          </a>
-          <a href="#order" class="manga-btn bg-white text-ink px-5 py-2.5 text-xs font-black uppercase tracking-wider">
-            Order Cetak Custom
-          </a>
-        </div>
-      </div>
+  <!-- KONTEN DINAMIS -->
+  <main id="app" class="max-w-3xl w-full mx-auto px-4 py-5 flex-1"></main>
 
-      <div class="lg:col-span-5 relative z-10">
-        <div class="bg-paper text-ink p-5 manga-panel rotate-1">
-          <div class="flex items-center justify-between border-b-2 border-ink pb-2 mb-3">
-            <span class="font-manga text-2xl tracking-wider">2M EDITION</span>
-            <span class="bg-brand text-white text-[10px] font-black px-2 py-0.5 border border-ink">UNIVERSAL!</span>
-          </div>
-          <div class="speed-lines border-2 border-ink p-4 text-center space-y-2">
-            <div class="inline-flex items-center justify-center w-16 h-16 bg-brand text-white font-manga text-4xl border-2 border-ink shadow-[3px_3px_0_#111827]">
-              2M
-            </div>
-            <p class="text-xs font-black uppercase">Cetak Lembaran • Bisa Cutting • Custom Desain</p>
-            <p class="text-[11px] font-bold text-gray-700">★ 4.9/5 • 1.200+ Lembar Terkirim</p>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- KATALOG -->
-  <section id="katalog" class="max-w-6xl mx-auto px-4 py-6 space-y-4">
-    <div class="flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-2">
-        <span class="w-3 h-7 bg-brand border-2 border-ink inline-block"></span>
-        <h2 class="font-manga text-3xl tracking-wide">KATALOG STIKER UNIVERSAL</h2>
-      </div>
-      <div id="category-tabs" class="flex flex-wrap gap-2"></div>
-    </div>
-
-    <div id="catalog-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
-  </section>
-
-  <!-- KEUNGGULAN -->
-  <section id="keunggulan" class="max-w-6xl mx-auto px-4 py-6">
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-      <div class="manga-panel p-5 bg-white">
-        <p class="font-manga text-2xl text-brand">01 / PILIH BAHAN</p>
-        <p class="text-xs font-bold text-gray-700 mt-1">Tersedia Vinyl Anti Air, Hologram, Chrome, hingga Transparan sesuai kebutuhan tempel.</p>
-      </div>
-      <div class="manga-panel p-5 bg-mangaYellow">
-        <p class="font-manga text-2xl text-ink">02 / CUTTING / NON-CUT</p>
-        <p class="text-xs font-bold text-ink mt-1">Bisa pilih langsung di-cutting presisi (siap kelupas) atau lembaran utuh tanpa cutting.</p>
-      </div>
-      <div class="manga-panel p-5 bg-white">
-        <p class="font-manga text-2xl text-brand">03 / JASA DESAIN</p>
-        <p class="text-xs font-bold text-gray-700 mt-1">Belum punya file siap cetak? Tim kami siap bantu buatkan desain dari nol!</p>
-      </div>
-    </div>
-  </section>
-
-  <!-- FORM ORDER UNIVERSAL -->
-  <section id="order" class="max-w-6xl mx-auto px-4 py-6 pb-12">
-    <div class="manga-panel p-6 md:p-8 grid grid-cols-1 lg:grid-cols-2 gap-6">
-      <div class="space-y-3">
-        <span class="inline-block bg-brand text-white text-[10px] font-black uppercase px-2.5 py-0.5 border border-ink">Quick Order</span>
-        <h3 class="font-manga text-4xl leading-none">FORM CETAK STIKER UNIVERSAL</h3>
-        <p class="text-xs text-gray-600">Atur spesifikasi cetakmu di samping (Bahan, Jumlah Lembar, Cutting, dan Jasa Desain) lalu kirim langsung ke WhatsApp.</p>
-        <div id="cart-summary" class="border-2 border-ink bg-paper p-3 text-xs space-y-1">
-          <p class="font-bold text-gray-500">Belum ada produk katalog dipilih (bisa langsung isi form cetak custom).</p>
-        </div>
-      </div>
-
-      <form onsubmit="submitOrderWA(event)" class="space-y-3">
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label class="block text-[11px] font-black uppercase mb-1">Nama Pemesan *</label>
-            <input id="ord-nama" type="text" required placeholder="Nama kamu" class="w-full px-3.5 py-2.5 text-xs font-semibold bg-paper manga-panel-sm" />
-          </div>
-          <div>
-            <label class="block text-[11px] font-black uppercase mb-1">No. WhatsApp *</label>
-            <input id="ord-wa" type="tel" required placeholder="08xxxxxxxxxx" class="w-full px-3.5 py-2.5 text-xs font-semibold bg-paper manga-panel-sm" />
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label class="block text-[11px] font-black uppercase mb-1">Bahan yang Dipakai *</label>
-            <select id="ord-bahan" class="w-full px-3.5 py-2.5 text-xs font-bold bg-paper manga-panel-sm">
-              <option value="Vinyl Anti Air">Vinyl Anti Air</option>
-              <option value="Hologram">Hologram</option>
-              <option value="Chrome / Mirror">Chrome / Mirror</option>
-              <option value="Transparan">Transparan</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-[11px] font-black uppercase mb-1">Cetak Berapa Lembar? *</label>
-            <input id="ord-lembar" type="number" min="1" value="1" required placeholder="Contoh: 2" class="w-full px-3.5 py-2.5 text-xs font-bold bg-paper manga-panel-sm" />
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label class="block text-[11px] font-black uppercase mb-1">Di-Cutting atau Tidak? *</label>
-            <select id="ord-cutting" class="w-full px-3.5 py-2.5 text-xs font-bold bg-paper manga-panel-sm">
-              <option value="Ya, Di-Cutting (Kiss Cut / Die Cut)">Ya, Di-Cutting</option>
-              <option value="Tidak (Lembaran Utuh)">Tidak Di-Cutting</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-[11px] font-black uppercase mb-1">Sekalian Dibuatkan Desain? *</label>
-            <select id="ord-desain" class="w-full px-3.5 py-2.5 text-xs font-bold bg-paper manga-panel-sm">
-              <option value="Tidak, Sudah Ada Desain Siap Cetak">Tidak (Sudah Ada File)</option>
-              <option value="Ya, Tolong Sekalian Dibuatkan Desain">Ya, Sekalian Dibuatkan Desain</option>
-            </select>
-          </div>
-        </div>
-
-        <div>
-          <label class="block text-[11px] font-black uppercase mb-1">Catatan Tambahan</label>
-          <textarea id="ord-catatan" rows="2" placeholder="Ukuran stiker, konsep desain yang diinginkan, laminasi doff/glossy..." class="w-full px-3.5 py-2.5 text-xs font-medium bg-paper manga-panel-sm"></textarea>
-        </div>
-
-        <button type="submit" class="w-full manga-btn bg-brand text-white py-3 text-xs font-black uppercase tracking-wider">
-          Kirim Pesanan ke WhatsApp
-        </button>
-      </form>
-    </div>
-  </section>
-
-  <!-- CART MODAL -->
-  <div id="cart-drawer" class="fixed inset-0 z-50 hidden bg-black/60 flex justify-end">
-    <div class="w-full max-w-sm bg-paper h-full border-l-3 border-ink p-5 flex flex-col justify-between">
-      <div class="space-y-3 overflow-y-auto">
-        <div class="flex items-center justify-between border-b-2 border-ink pb-2">
-          <h4 class="font-manga text-2xl">KERANJANG</h4>
-          <button onclick="closeCartDrawer()" class="manga-btn bg-white px-2.5 py-1 text-xs font-black">✕</button>
-        </div>
-        <div id="cart-items" class="space-y-2 text-xs"></div>
-      </div>
-      <div class="border-t-2 border-ink pt-3 space-y-2">
-        <div class="flex justify-between text-sm font-black">
-          <span>Total</span>
-          <span id="cart-total" class="text-brand">Rp 0</span>
-        </div>
-        <a href="#order" onclick="closeCartDrawer()" class="block text-center manga-btn bg-mangaYellow text-ink py-2.5 text-xs font-black uppercase">
-          Lanjut Checkout
-        </a>
-      </div>
-    </div>
-  </div>
+  <!-- FOOTER -->
+  <footer class="max-w-3xl w-full mx-auto px-4 pb-8 pt-2 text-center text-[11px] font-bold text-gray-600">
+    © 2026 <span class="text-brand font-black">2M SHOOP</span> — Universal Comic Manga Sticker Store
+  </footer>
 
   <script>
-    const STORAGE_PRODUCTS = '2m_shoop_html_products_v1';
-    const STORAGE_MATERIALS = '2m_admin_materials_v4';
+    // ==============================
+    // KONFIGURASI TOKO & SPREADSHEET
+    // ==============================
+    const WA_NUMBER = '6281234567890'; // Ganti nomor WA penjual
+    const EMAIL_TOKO = 'order@2mshoop.com'; // Ganti email terima desain
+    const SHEETS_WEBHOOK_URL = ''; // Opsional: isi URL Google Apps Script Web App untuk simpan & baca Spreadsheet
+
+    const STORAGE_PRODUCTS = '2m_shoop_html_products_v1'; // Sinkron dengan menu Admin
+    const STORAGE_CART = '2m_shoop_cart_v1';
+    const STORAGE_ORDERS = '2m_shoop_orders_v1';
+
     const DEFAULT_PRODUCTS = [
-      { id: 'stiker-hologram-pack', name: 'Stiker Pack Hologram A3', category: 'Cutting', price: 45000, originalPrice: 60000, promoLabel: 'DISKON 25%', description: 'Lembaran A3 isi banyak stiker universal efek hologram.' },
-      { id: 'cutting-anime', name: 'Cutting Anime Manga', category: 'Cutting', price: 40000, originalPrice: 55000, promoLabel: 'HOT DEAL', description: 'Cutting stiker presisi karakter & panel komik Jepang.' },
-      { id: 'chrome-samurai', name: 'Chrome Ronin Edition', category: 'Cutting', price: 50000, originalPrice: 50000, promoLabel: '', description: 'Finishing mirror chrome siluet samurai universal.' },
-      { id: 'glow-in-the-dark', name: 'Glow In The Dark Pack', category: 'Striping', price: 55000, originalPrice: 70000, promoLabel: 'HEMAT', description: 'Menyala terang dalam gelap, cocok ditempel di mana saja.' },
-      { id: 'custom-lembaran-a3', name: 'Cetak Custom Lembaran A3+', category: 'Custom', price: 35000, originalPrice: 45000, promoLabel: 'BEST SELLER', description: 'Bebas isi gambar sendiri dalam 1 lembar A3+.' },
-      { id: 'hologram-neon', name: 'Hologram Neon Sponsor', category: 'Grosir', price: 50000, originalPrice: 50000, promoLabel: '', description: 'Paket hemat stiker logo & tipografi racing universal.' }
+      {
+        id: 'stiker-hologram-pack',
+        name: 'Stiker Pack Hologram A3',
+        category: 'Hologram',
+        price: 45000,
+        originalPrice: 60000,
+        rating: 4.9,
+        sold: 320,
+        imageUrl: '',
+        gallery: [],
+        materials: ['Hologram', 'Vinyl', 'Chromo', 'Silver'],
+        description: 'Stiker universal efek hologram tajam, cocok ditempel di berbagai permukaan.'
+      },
+      {
+        id: 'cutting-anime-manga',
+        name: 'Cutting Anime Manga Edition',
+        category: 'Vinyl',
+        price: 40000,
+        originalPrice: 55000,
+        rating: 4.8,
+        sold: 215,
+        imageUrl: '',
+        gallery: [],
+        materials: ['Vinyl', 'Hologram', 'Chromo'],
+        description: 'Stiker cutting presisi bergaya komik Jepang dengan tinta pekat.'
+      },
+      {
+        id: 'silver-ronin-pack',
+        name: 'Silver Mirror Ronin Pack',
+        category: 'Silver',
+        price: 55000,
+        originalPrice: 70000,
+        rating: 4.9,
+        sold: 180,
+        imageUrl: '',
+        gallery: [],
+        materials: ['Silver', 'Vinyl', 'Hologram'],
+        description: 'Finishing silver mirror mengkilap bergaya siluet samurai universal.'
+      },
+      {
+        id: 'chromo-logo-pack',
+        name: 'Chromo Logo Pack Lembaran',
+        category: 'Chromo',
+        price: 25000,
+        originalPrice: 35000,
+        rating: 4.7,
+        sold: 140,
+        imageUrl: '',
+        gallery: [],
+        materials: ['Chromo', 'Vinyl'],
+        description: 'Paket hemat cetak stiker lembaran A3 untuk label, kemasan, maupun koleksi.'
+      }
     ];
 
-    let products = [];
-    let activeCat = 'ALL';
-    let cart = [];
+    const TIMELINE_STEPS = [
+      'Pesanan Dibuat',
+      'Pembayaran QRIS Berhasil',
+      'Sedang Dicetak',
+      'Dikirim',
+      'Selesai'
+    ];
+
+    let state = {
+      products: [],
+      cart: [],
+      orders: [],
+      search: '',
+      activeCategory: 'ALL',
+      activeOrderTab: 'SEMUA',
+      selectedMaterial: {},
+      selectedImageIdx: 0
+    };
 
     function rp(n) { return 'Rp ' + Number(n || 0).toLocaleString('id-ID'); }
-    function esc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+    function esc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 
-    function loadProducts() {
+    function loadState() {
       try {
-        const raw = localStorage.getItem(STORAGE_PRODUCTS);
-        const parsed = raw ? JSON.parse(raw) : null;
-        products = Array.isArray(parsed) && parsed.length ? parsed : DEFAULT_PRODUCTS;
-      } catch {
-        products = DEFAULT_PRODUCTS;
+        const p = JSON.parse(localStorage.getItem(STORAGE_PRODUCTS) || 'null');
+        state.products = Array.isArray(p) && p.length ? p : DEFAULT_PRODUCTS;
+      } catch { state.products = DEFAULT_PRODUCTS; }
+
+      try {
+        const c = JSON.parse(localStorage.getItem(STORAGE_CART) || '[]');
+        state.cart = Array.isArray(c) ? c : [];
+      } catch { state.cart = []; }
+
+      try {
+        const o = JSON.parse(localStorage.getItem(STORAGE_ORDERS) || '[]');
+        state.orders = Array.isArray(o) ? o : [];
+      } catch { state.orders = []; }
+    }
+
+    function saveCart() {
+      localStorage.setItem(STORAGE_CART, JSON.stringify(state.cart));
+      updateCartBadge();
+    }
+
+    function saveOrders() {
+      localStorage.setItem(STORAGE_ORDERS, JSON.stringify(state.orders));
+    }
+
+    function updateCartBadge() {
+      const totalQty = state.cart.reduce((s, i) => s + Number(i.qty || 1), 0);
+      const badge = document.getElementById('nav-cart-badge');
+      if (badge) badge.textContent = totalQty;
+    }
+
+    function handleSearch(val) {
+      state.search = val || '';
+      if (!location.hash || location.hash === '#/' || location.hash === '#') {
+        renderHome();
+      } else if (val.trim().length > 0) {
+        location.hash = '#/';
       }
-      try {
-        const rawMats = localStorage.getItem(STORAGE_MATERIALS);
-        const parsedMats = rawMats ? JSON.parse(rawMats) : null;
-        if (Array.isArray(parsedMats) && parsedMats.length) {
-          document.getElementById('ord-bahan').innerHTML = parsedMats.map(m =>
-            `<option value="${esc(m.name)}">${esc(m.name)}</option>`
-          ).join('');
+    }
+
+    function addToCart(productId, materialOverride, goCheckout = false) {
+      const p = state.products.find(x => x.id === productId);
+      if (!p) return;
+      const mats = p.materials && p.materials.length ? p.materials : ['Vinyl', 'Hologram', 'Chromo', 'Silver'];
+      const material = materialOverride || state.selectedMaterial[productId] || mats[0];
+      const key = `${p.id}__${material}`;
+      const existing = state.cart.find(i => i.key === key);
+      if (existing) {
+        existing.qty += 1;
+      } else {
+        state.cart.push({
+          key,
+          id: p.id,
+          name: p.name,
+          price: Number(p.price || 0),
+          material,
+          imageUrl: p.imageUrl || '',
+          qty: 1
+        });
+      }
+      saveCart();
+      if (goCheckout) {
+        location.hash = '#/checkout';
+      } else {
+        const badge = document.getElementById('nav-cart-badge');
+        if (badge) {
+          badge.classList.add('scale-125');
+          setTimeout(() => badge.classList.remove('scale-125'), 200);
         }
-      } catch {}
+      }
     }
 
-    function renderCategoryTabs() {
-      const cats = ['ALL', ...new Set(products.map(p => p.category).filter(Boolean))];
-      document.getElementById('category-tabs').innerHTML = cats.map(c => `
-        <button onclick="setCat('${esc(c)}')" class="manga-btn px-3 py-1 text-xs font-black uppercase ${activeCat === c ? 'bg-ink text-mangaYellow' : 'bg-white text-ink'}">
-          ${c === 'ALL' ? 'Semua' : esc(c)}
-        </button>
-      `).join('');
-    }
+    // ==============================
+    // 1. BERANDA (#/)
+    // ==============================
+    function renderHome() {
+      const bestSeller = [...state.products].sort((a, b) => Number(b.sold || 0) - Number(a.sold || 0))[0];
+      const cats = ['ALL', ...new Set(state.products.map(p => p.category).filter(Boolean))];
+      const q = state.search.trim().toLowerCase();
 
-    function setCat(c) { activeCat = c; renderCategoryTabs(); renderCatalog(); }
-
-    function renderCatalog() {
-      const q = (document.getElementById('search-input')?.value || '').toLowerCase();
-      const list = products.filter(p => {
-        const okCat = activeCat === 'ALL' || p.category === activeCat;
+      const filtered = state.products.filter(p => {
+        const okCat = state.activeCategory === 'ALL' || p.category === state.activeCategory;
         const okQ = !q || p.name.toLowerCase().includes(q) || (p.category || '').toLowerCase().includes(q);
         return okCat && okQ;
       });
-      document.getElementById('catalog-grid').innerHTML = list.map((p, idx) => {
-        const isPromo = Number(p.originalPrice || 0) > Number(p.price || 0);
-        return `
-          <article class="manga-panel p-4 flex flex-col justify-between gap-3 ${idx % 2 === 1 ? '-rotate-[0.4deg]' : 'rotate-[0.4deg]'}">
-            <div>
-              <div class="h-36 border-2 border-ink speed-lines bg-paper relative flex items-center justify-center overflow-hidden mb-3">
-                ${p.imageUrl ? `<img src="${esc(p.imageUrl)}" class="w-full h-full object-cover" />` : `<span class="font-manga text-4xl text-ink/80">PANEL #${idx + 1}</span>`}
-                <span class="absolute top-2 left-2 bg-ink text-white text-[10px] font-black uppercase px-2 py-0.5">${esc(p.category)}</span>
-                ${isPromo ? `<span class="absolute top-2 right-2 bg-mangaYellow text-ink border border-ink text-[10px] font-black px-2 py-0.5">${esc(p.promoLabel || 'PROMO')}</span>` : ''}
-              </div>
-              <h3 class="font-black text-sm uppercase">${esc(p.name)}</h3>
-              <p class="text-xs text-gray-600 mt-1">${esc(p.description || '')}</p>
+
+      document.getElementById('app').innerHTML = `
+        <div class="space-y-5">
+          <!-- 1 BANNER PRODUK TERLARIS -->
+          ${bestSeller ? `
+          <section onclick="location.hash='#/produk/${esc(bestSeller.id)}'" class="cursor-pointer manga-panel halftone-dark text-white p-5 sm:p-6 relative overflow-hidden">
+            <span class="inline-block bg-mangaYellow text-ink text-[10px] font-black uppercase px-2.5 py-0.5 border-2 border-ink -rotate-2 mb-2">
+              ★ Produk Terlaris • ${Number(bestSeller.sold || 0)}+ Terjual
+            </span>
+            <h1 class="font-manga text-4xl sm:text-5xl comic-shadow leading-none text-white">
+              ${esc(bestSeller.name)}
+            </h1>
+            <p class="text-xs text-gray-200 mt-2 max-w-md">${esc(bestSeller.description || '')}</p>
+            <div class="mt-4 flex items-center gap-3">
+              <span class="font-black text-xl text-mangaYellow">${rp(bestSeller.price)}</span>
+              <span class="manga-btn bg-brand text-white text-[11px] font-black uppercase px-3 py-1">Lihat Detail →</span>
             </div>
-            <div class="flex items-center justify-between pt-2 border-t-2 border-ink">
-              <div>
-                <span class="block font-black text-base text-brand">${rp(p.price)}</span>
-                ${isPromo ? `<span class="text-[11px] line-through text-gray-400">${rp(p.originalPrice)}</span>` : ''}
-              </div>
-              <button onclick="addToCart('${esc(p.id)}')" class="manga-btn bg-ink text-white px-3.5 py-2 text-xs font-black uppercase">
-                + Keranjang
+          </section>` : ''}
+
+          <!-- FILTER KATEGORI -->
+          <section class="flex items-center gap-2 overflow-x-auto pb-1">
+            ${cats.map(c => `
+              <button onclick="state.activeCategory='${esc(c)}'; renderHome();"
+                class="manga-btn shrink-0 px-3 py-1.5 text-xs font-black uppercase ${state.activeCategory === c ? 'bg-ink text-mangaYellow' : 'bg-white text-ink'}">
+                ${c === 'ALL' ? 'Semua' : esc(c)}
               </button>
-            </div>
-          </article>
-        `;
-      }).join('');
+            `).join('')}
+          </section>
+
+          <!-- LIST PRODUK VERTIKAL 1 KOLOM -->
+          <section class="space-y-3">
+            ${filtered.length ? filtered.map(p => `
+              <article class="manga-panel bg-white p-3 flex items-center gap-3">
+                <a href="#/produk/${esc(p.id)}" class="w-24 h-24 shrink-0 border-2 border-ink speed-lines bg-paper flex items-center justify-center overflow-hidden">
+                  ${p.imageUrl
+                    ? `<img src="${esc(p.imageUrl)}" class="w-full h-full object-cover" />`
+                    : `<span class="font-manga text-2xl text-ink/80">2M</span>`}
+                </a>
+                <div class="flex-1 min-w-0">
+                  <a href="#/produk/${esc(p.id)}" class="block font-black text-sm text-ink truncate hover:text-brand">
+                    ${esc(p.name)}
+                  </a>
+                  <p class="text-[11px] font-bold text-gray-600 mt-0.5">
+                    ⭐ ${p.rating || 4.9} • ${Number(p.sold || 0)} Terjual
+                  </p>
+                  <p class="font-black text-base text-brand mt-1">${rp(p.price)}</p>
+                </div>
+                <button onclick="addToCart('${esc(p.id)}')" aria-label="Tambah ke keranjang"
+                  class="manga-btn bg-brand text-white w-10 h-10 shrink-0 text-xl font-black flex items-center justify-center">
+                  +
+                </button>
+              </article>
+            `).join('') : `
+              <div class="manga-panel p-6 text-center text-xs font-bold text-gray-500">
+                Produk tidak ditemukan.
+              </div>
+            `}
+          </section>
+        </div>
+      `;
     }
 
-    function addToCart(id) {
-      const p = products.find(x => x.id === id);
-      if (!p) return;
-      const found = cart.find(x => x.id === id);
-      if (found) found.qty += 1;
-      else cart.push({ id: p.id, name: p.name, price: Number(p.price || 0), qty: 1 });
-      renderCart();
-      openCartDrawer();
-    }
-
-    function renderCart() {
-      const count = cart.reduce((s, i) => s + i.qty, 0);
-      const total = cart.reduce((s, i) => s + i.qty * i.price, 0);
-      document.getElementById('cart-count').textContent = count;
-      document.getElementById('cart-total').textContent = rp(total);
-
-      const itemsEl = document.getElementById('cart-items');
-      const sumEl = document.getElementById('cart-summary');
-      if (!cart.length) {
-        itemsEl.innerHTML = '<p class="text-gray-500">Belum ada item.</p>';
-        sumEl.innerHTML = '<p class="font-bold text-gray-500">Belum ada produk katalog dipilih (bisa langsung isi form cetak custom).</p>';
+    // ==============================
+    // 2. DETAIL PRODUK (#/produk/[id])
+    // ==============================
+    function renderDetail(id) {
+      const p = state.products.find(x => x.id === id);
+      if (!p) {
+        document.getElementById('app').innerHTML = `
+          <div class="manga-panel p-6 text-center space-y-3">
+            <p class="font-black text-sm">Produk tidak ditemukan.</p>
+            <a href="#/" class="inline-block manga-btn bg-ink text-white px-4 py-2 text-xs font-black uppercase">Kembali ke Beranda</a>
+          </div>`;
         return;
       }
-      itemsEl.innerHTML = cart.map(i => `
-        <div class="flex items-center justify-between bg-white border-2 border-ink p-2.5">
-          <div>
-            <p class="font-black">${esc(i.name)}</p>
-            <p class="text-[11px] text-gray-600">${i.qty} × ${rp(i.price)}</p>
+      const mats = p.materials && p.materials.length ? p.materials : ['Vinyl', 'Hologram', 'Chromo', 'Silver'];
+      if (!state.selectedMaterial[id]) state.selectedMaterial[id] = mats[0];
+      const activeMat = state.selectedMaterial[id];
+      const imgs = [p.imageUrl, ...(Array.isArray(p.gallery) ? p.gallery : [])].filter(Boolean);
+      const showImg = imgs[state.selectedImageIdx] || imgs[0] || '';
+      const hasStrike = Number(p.originalPrice || 0) > Number(p.price || 0);
+
+      document.getElementById('app').innerHTML = `
+        <div class="space-y-4">
+          <a href="#/" class="inline-block manga-btn bg-white px-3 py-1 text-xs font-black uppercase">← Kembali</a>
+
+          <div class="manga-panel p-4 sm:p-6 space-y-4">
+            <!-- FOTO BESAR -->
+            <div class="w-full h-64 sm:h-80 border-3 border-ink speed-lines bg-paper flex items-center justify-center overflow-hidden">
+              ${showImg
+                ? `<img src="${esc(showImg)}" class="w-full h-full object-contain" />`
+                : `<span class="font-manga text-6xl text-ink/70">2M SHOOP</span>`}
+            </div>
+
+            <!-- THUMBNAIL -->
+            <div class="flex items-center gap-2 overflow-x-auto">
+              ${(imgs.length ? imgs : ['', '', '']).map((src, i) => `
+                <button onclick="state.selectedImageIdx=${i}; renderDetail('${esc(p.id)}');"
+                  class="w-16 h-16 shrink-0 border-2 ${state.selectedImageIdx === i ? 'border-brand ring-2 ring-brand' : 'border-ink'} bg-paper speed-lines flex items-center justify-center overflow-hidden">
+                  ${src ? `<img src="${esc(src)}" class="w-full h-full object-cover" />` : `<span class="font-manga text-lg">#${i+1}</span>`}
+                </button>
+              `).join('')}
+            </div>
+
+            <!-- INFO -->
+            <div class="space-y-2 border-t-2 border-ink pt-3">
+              <h1 class="font-black text-xl text-ink leading-tight">${esc(p.name)}</h1>
+              <p class="text-xs font-bold text-gray-600">⭐ ${p.rating || 4.9} / 5 • ${Number(p.sold || 0)} Terjual</p>
+              <div class="flex items-baseline gap-2">
+                <span class="font-black text-2xl text-brand">${rp(p.price)}</span>
+                ${hasStrike ? `<span class="text-sm font-bold text-gray-400 line-through">${rp(p.originalPrice)}</span>` : ''}
+              </div>
+              <p class="text-xs text-gray-700 leading-relaxed">${esc(p.description || '')}</p>
+            </div>
+
+            <!-- PILIH JENIS BAHAN -->
+            <div class="space-y-2">
+              <p class="text-xs font-black uppercase">Pilih Jenis Bahan:</p>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                ${mats.map(m => `
+                  <button onclick="state.selectedMaterial['${esc(p.id)}']='${esc(m)}'; renderDetail('${esc(p.id)}');"
+                    class="manga-btn py-2 px-3 text-xs font-black uppercase ${activeMat === m ? 'bg-ink text-mangaYellow' : 'bg-white text-ink'}">
+                    ${esc(m)}
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+
+            <!-- TOMBOL AKSI -->
+            <div class="grid grid-cols-2 gap-3 pt-2">
+              <button onclick="addToCart('${esc(p.id)}', '${esc(activeMat)}', false)"
+                class="manga-btn bg-white text-ink py-3 text-xs font-black uppercase">
+                + KERANJANG
+              </button>
+              <button onclick="addToCart('${esc(p.id)}', '${esc(activeMat)}', true)"
+                class="manga-btn bg-brand text-white py-3 text-xs font-black uppercase">
+                BELI SEKARANG
+              </button>
+            </div>
           </div>
-          <button onclick="removeCart('${esc(i.id)}')" class="text-brand font-black text-xs">Hapus</button>
         </div>
-      `).join('');
-      sumEl.innerHTML = cart.map(i => `<div class="flex justify-between"><span>${esc(i.name)} (×${i.qty})</span><span class="font-bold">${rp(i.price * i.qty)}</span></div>`).join('') +
-        `<div class="flex justify-between border-t border-ink pt-1 mt-1 font-black"><span>Total</span><span class="text-brand">${rp(total)}</span></div>`;
+      `;
     }
 
-    function removeCart(id) { cart = cart.filter(x => x.id !== id); renderCart(); }
-    function openCartDrawer() { document.getElementById('cart-drawer').classList.remove('hidden'); }
-    function closeCartDrawer() { document.getElementById('cart-drawer').classList.add('hidden'); }
+    // ==============================
+    // 3. KERANJANG (#/keranjang)
+    // ==============================
+    function updateCartQty(key, delta) {
+      const item = state.cart.find(i => i.key === key);
+      if (!item) return;
+      item.qty += delta;
+      if (item.qty <= 0) state.cart = state.cart.filter(i => i.key !== key);
+      saveCart();
+      renderCartPage();
+    }
 
-    function submitOrderWA(e) {
+    function removeCartItem(key) {
+      state.cart = state.cart.filter(i => i.key !== key);
+      saveCart();
+      renderCartPage();
+    }
+
+    function renderCartPage() {
+      const subtotal = state.cart.reduce((s, i) => s + (i.price * i.qty), 0);
+      document.getElementById('app').innerHTML = `
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <h1 class="font-manga text-3xl">KERANJANG</h1>
+            <a href="#/" class="text-xs font-black underline hover:text-brand">+ Tambah Produk</a>
+          </div>
+
+          ${!state.cart.length ? `
+            <div class="manga-panel p-8 text-center space-y-3">
+              <p class="font-black text-sm">Keranjang masih kosong.</p>
+              <a href="#/" class="inline-block manga-btn bg-brand text-white px-5 py-2.5 text-xs font-black uppercase">Belanja Sekarang</a>
+            </div>
+          ` : `
+            <div class="space-y-3">
+              ${state.cart.map(i => `
+                <div class="manga-panel p-3.5 flex items-center gap-3">
+                  <div class="w-16 h-16 shrink-0 border-2 border-ink bg-paper speed-lines flex items-center justify-center overflow-hidden">
+                    ${i.imageUrl ? `<img src="${esc(i.imageUrl)}" class="w-full h-full object-cover" />` : `<span class="font-manga text-xl">2M</span>`}
+                  </div>
+                  <div class="flex-1 min-w-0">
+                    <p class="font-black text-sm truncate">${esc(i.name)}</p>
+                    <p class="text-[11px] font-bold text-gray-600">Bahan: ${esc(i.material)}</p>
+                    <p class="font-black text-sm text-brand mt-0.5">${rp(i.price)}</p>
+                  </div>
+                  <div class="flex flex-col items-end gap-2">
+                    <div class="flex items-center border-2 border-ink bg-paper">
+                      <button onclick="updateCartQty('${esc(i.key)}', -1)" class="px-2.5 py-1 text-xs font-black">-</button>
+                      <span class="px-2.5 py-1 text-xs font-black border-x-2 border-ink">${i.qty}</span>
+                      <button onclick="updateCartQty('${esc(i.key)}', 1)" class="px-2.5 py-1 text-xs font-black">+</button>
+                    </div>
+                    <button onclick="removeCartItem('${esc(i.key)}')" class="text-[11px] font-black text-brand underline">Hapus</button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+
+            <div class="manga-panel p-4 bg-paper space-y-3">
+              <div class="flex justify-between items-center text-sm font-black">
+                <span>Subtotal Otomatis</span>
+                <span class="text-xl text-brand">${rp(subtotal)}</span>
+              </div>
+              <a href="#/checkout" class="block text-center manga-btn bg-brand text-white py-3 text-xs font-black uppercase">
+                Lanjut Checkout →
+              </a>
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    // ==============================
+    // 4. CHECKOUT (#/checkout)
+    // ==============================
+    function renderCheckout() {
+      const subtotal = state.cart.reduce((s, i) => s + (i.price * i.qty), 0);
+      if (!state.cart.length) {
+        document.getElementById('app').innerHTML = `
+          <div class="manga-panel p-8 text-center space-y-3">
+            <p class="font-black text-sm">Belum ada item untuk di-checkout.</p>
+            <a href="#/" class="inline-block manga-btn bg-ink text-white px-5 py-2.5 text-xs font-black uppercase">Ke Beranda</a>
+          </div>`;
+        return;
+      }
+
+      document.getElementById('app').innerHTML = `
+        <div class="space-y-4">
+          <h1 class="font-manga text-3xl">CHECKOUT</h1>
+          <form onsubmit="submitCheckout(event)" class="manga-panel p-5 space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[11px] font-black uppercase mb-1">Nama *</label>
+                <input id="co-nama" type="text" required placeholder="Nama lengkap" class="w-full px-3 py-2.5 text-xs font-semibold bg-paper manga-sm" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-black uppercase mb-1">No. WA *</label>
+                <input id="co-wa" type="tel" required placeholder="08xxxxxxxxxx" class="w-full px-3 py-2.5 text-xs font-semibold bg-paper manga-sm" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-black uppercase mb-1">Alamat *</label>
+              <textarea id="co-alamat" rows="2" required placeholder="Alamat lengkap pengiriman..." class="w-full px-3 py-2.5 text-xs font-semibold bg-paper manga-sm"></textarea>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[11px] font-black uppercase mb-1">Pilih Pengiriman *</label>
+                <select id="co-shipping" class="w-full px-3 py-2.5 text-xs font-bold bg-paper manga-sm">
+                  <option value="Ambil di Workshop (Gratis)">Ambil di Workshop (Gratis)</option>
+                  <option value="COD Tengah Tengah (Kena Biaya)">COD Tengah Tengah (Kena Biaya)</option>
+                  <option value="Kirim - Kirim">Kirim - Kirim</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-black uppercase mb-1">Pilih Pembayaran *</label>
+                <select id="co-payment" class="w-full px-3 py-2.5 text-xs font-bold bg-paper manga-sm">
+                  <option value="QRIS">QRIS</option>
+                  <option value="COD">COD</option>
+                  <option value="Transfer">Transfer</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="border-2 border-ink bg-paper p-3 text-xs space-y-1">
+              <p class="font-black uppercase">Ringkasan Item (${state.cart.length}):</p>
+              ${state.cart.map(i => `<div class="flex justify-between"><span>${esc(i.name)} (${esc(i.material)}) ×${i.qty}</span><span class="font-bold">${rp(i.price*i.qty)}</span></div>`).join('')}
+              <div class="flex justify-between border-t border-ink pt-1.5 mt-1.5 font-black text-sm">
+                <span>Total</span><span class="text-brand">${rp(subtotal)}</span>
+              </div>
+            </div>
+
+            <button type="submit" class="w-full manga-btn bg-brand text-white py-3 text-xs font-black uppercase tracking-wider">
+              Sudah Bayar
+            </button>
+          </form>
+        </div>
+      `;
+    }
+
+    async function submitCheckout(e) {
       e.preventDefault();
-      const nama = document.getElementById('ord-nama').value.trim();
-      const wa = document.getElementById('ord-wa').value.trim();
-      const bahan = document.getElementById('ord-bahan').value;
-      const lembar = document.getElementById('ord-lembar').value;
-      const cutting = document.getElementById('ord-cutting').value;
-      const desain = document.getElementById('ord-desain').value;
-      const catatan = document.getElementById('ord-catatan').value.trim();
+      const orderId = '2M-' + Date.now().toString().slice(-6);
+      const subtotal = state.cart.reduce((s, i) => s + (i.price * i.qty), 0);
+      const newOrder = {
+        id: orderId,
+        date: new Date().toLocaleString('id-ID'),
+        name: document.getElementById('co-nama').value.trim(),
+        wa: document.getElementById('co-wa').value.trim(),
+        address: document.getElementById('co-alamat').value.trim(),
+        shipping: document.getElementById('co-shipping').value,
+        payment: document.getElementById('co-payment').value,
+        items: [...state.cart],
+        total: subtotal,
+        status: 'DIPROSES',
+        timelineStep: 2 // 0:Dibuat, 1:QRIS Berhasil, 2:Sedang Dicetak, 3:Dikirim, 4:Selesai
+      };
 
-      const itemsText = cart.length
-        ? cart.map(i => `- ${i.name} (${i.qty}x) = ${rp(i.price * i.qty)}`).join('%0A')
-        : '- Cetak Stiker Universal Custom';
+      state.orders.unshift(newOrder);
+      saveOrders();
+
+      // Kirim ke Google Spreadsheet jika URL Apps Script diisi
+      if (SHEETS_WEBHOOK_URL) {
+        try {
+          await fetch(SHEETS_WEBHOOK_URL, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(newOrder)
+          });
+        } catch (err) {
+          console.warn('Gagal kirim ke Spreadsheet:', err);
+        }
+      }
+
+      state.cart = [];
+      saveCart();
+      location.hash = '#/pesanan';
+    }
+
+    // ==============================
+    // 5. PESANAN (#/pesanan)
+    // ==============================
+    function advanceTimeline(orderId) {
+      const ord = state.orders.find(o => o.id === orderId);
+      if (!ord) return;
+      ord.timelineStep = Math.min(4, (Number(ord.timelineStep || 0) + 1));
+      if (ord.timelineStep <= 2) ord.status = 'DIPROSES';
+      else if (ord.timelineStep === 3) ord.status = 'DIKIRIM';
+      else ord.status = 'SELESAI';
+      saveOrders();
+      renderOrders();
+    }
+
+    function renderOrders() {
+      const tabs = ['SEMUA', 'DIPROSES', 'DIKIRIM', 'SELESAI'];
+      const filtered = state.orders.filter(o => state.activeOrderTab === 'SEMUA' || o.status === state.activeOrderTab);
+
+      document.getElementById('app').innerHTML = `
+        <div class="space-y-4">
+          <h1 class="font-manga text-3xl">PESANAN SAYA</h1>
+
+          <!-- TAB STATUS -->
+          <div class="flex items-center gap-2 overflow-x-auto pb-1">
+            ${tabs.map(t => `
+              <button onclick="state.activeOrderTab='${t}'; renderOrders();"
+                class="manga-btn shrink-0 px-3 py-1.5 text-xs font-black uppercase ${state.activeOrderTab === t ? 'bg-ink text-mangaYellow' : 'bg-white text-ink'}">
+                ${t === 'SEMUA' ? 'Semua' : t}
+              </button>
+            `).join('')}
+          </div>
+
+          ${!filtered.length ? `
+            <div class="manga-panel p-8 text-center text-xs font-bold text-gray-500">
+              Belum ada pesanan di tab ini.
+            </div>
+          ` : `
+            <div class="space-y-4">
+              ${filtered.map(o => {
+                const step = Number(o.timelineStep ?? 1);
+                const chatText = encodeURIComponent(`Halo 2M SHOOP, saya mau tanya pesanan #${o.id} atas nama ${o.name}.`);
+                return `
+                  <article class="manga-panel p-4 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-ink pb-2">
+                      <div>
+                        <p class="font-black text-sm">#${esc(o.id)} • ${esc(o.name)}</p>
+                        <p class="text-[11px] font-semibold text-gray-500">${esc(o.date)} • ${esc(o.shipping)} • ${esc(o.payment)}</p>
+                      </div>
+                      <span class="bg-mangaYellow text-ink border-2 border-ink text-[10px] font-black px-2 py-0.5 uppercase">${esc(o.status)}</span>
+                    </div>
+
+                    <div class="text-xs space-y-1">
+                      ${(o.items || []).map(i => `<div class="flex justify-between"><span>${esc(i.name)} (${esc(i.material)}) ×${i.qty}</span><span class="font-bold">${rp(i.price*i.qty)}</span></div>`).join('')}
+                      <div class="flex justify-between font-black text-brand pt-1 border-t border-dashed border-ink">
+                        <span>Total</span><span>${rp(o.total)}</span>
+                      </div>
+                    </div>
+
+                    <!-- TIMELINE -->
+                    <div class="bg-paper border-2 border-ink p-3 space-y-1.5">
+                      <p class="text-[10px] font-black uppercase text-gray-600">Timeline Status:</p>
+                      ${TIMELINE_STEPS.map((label, idx) => `
+                        <div class="flex items-center gap-2 text-xs ${idx <= step ? 'font-black text-ink' : 'text-gray-400'}">
+                          <span class="w-4 h-4 rounded-full border-2 border-ink inline-flex items-center justify-center text-[9px] ${idx <= step ? 'bg-brand text-white' : 'bg-white'}">
+                            ${idx <= step ? '✓' : ''}
+                          </span>
+                          <span>${label}</span>
+                        </div>
+                      `).join('')}
+                    </div>
+
+                    <div class="flex flex-wrap gap-2">
+                      ${step < 4 ? `
+                        <button onclick="advanceTimeline('${esc(o.id)}')" class="manga-btn bg-white text-ink px-3 py-2 text-[11px] font-black uppercase">
+                          Simulasi Status Berikutnya →
+                        </button>
+                      ` : ''}
+                      <a href="https://wa.me/${WA_NUMBER}?text=${chatText}" target="_blank" rel="noopener"
+                        class="manga-btn bg-mangaYellow text-ink px-3.5 py-2 text-[11px] font-black uppercase">
+                        CHAT PENJUAL
+                      </a>
+                    </div>
+                  </article>
+                `;
+              }).join('')}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    // ==============================
+    // 6. CUSTOM STICKER (#/custom)
+    // ==============================
+    function toggleDesignInfo() {
+      const val = document.getElementById('cs-design').value;
+      const box = document.getElementById('cs-design-info');
+      if (!box) return;
+      if (val === 'SUDAH') {
+        box.innerHTML = `Kirim file desain kamu via <strong>WhatsApp</strong> atau <strong>Email: ${EMAIL_TOKO}</strong>.`;
+      } else {
+        box.innerHTML = `Tenang! Tim 2M SHOOP siap <strong>bantu buatkan desainnya</strong> sesuai konsep yang kamu mau.`;
+      }
+    }
+
+    function submitCustomStickerWA(e) {
+      e.preventDefault();
+      const nama = document.getElementById('cs-nama').value.trim();
+      const cetak = document.getElementById('cs-cetak').value;
+      const bahan = document.getElementById('cs-bahan').value;
+      const qty = document.getElementById('cs-qty').value;
+      const wa = document.getElementById('cs-wa').value.trim();
+      const design = document.getElementById('cs-design').value;
+      const designText = design === 'SUDAH'
+        ? `Sudah punya desain (kirim via Email/WA)`
+        : `Belum punya desain (minta dibantu buatkan)`;
 
       const msg =
-        `Halo 2M SHOOP, saya mau order stiker universal:%0A` +
+        `Halo 2M SHOOP, saya mau tanya/order CUSTOM STICKER:%0A` +
         `*Nama:* ${encodeURIComponent(nama)}%0A` +
-        `*No. WA:* ${encodeURIComponent(wa)}%0A` +
+        `*Mau Cetak:* ${encodeURIComponent(cetak)}%0A` +
         `*Bahan:* ${encodeURIComponent(bahan)}%0A` +
-        `*Jumlah Cetak:* ${encodeURIComponent(lembar)} Lembar%0A` +
-        `*Cutting:* ${encodeURIComponent(cutting)}%0A` +
-        `*Jasa Desain:* ${encodeURIComponent(desain)}%0A` +
-        `*Produk:*%0A${itemsText}%0A` +
-        `*Catatan:* ${encodeURIComponent(catatan || '-')}`;
+        `*Qty (Lembar A3):* ${encodeURIComponent(qty)} Lembar%0A` +
+        `*No. WA:* ${encodeURIComponent(wa)}%0A` +
+        `*Status Desain:* ${encodeURIComponent(designText)}`;
 
-      window.open(`https://wa.me/6281234567890?text=${msg}`, '_blank', 'noopener');
+      window.open(`https://wa.me/${WA_NUMBER}?text=${msg}`, '_blank', 'noopener');
     }
 
+    function renderCustom() {
+      document.getElementById('app').innerHTML = `
+        <div class="space-y-4">
+          <h1 class="font-manga text-3xl">CUSTOM STICKER & BANNER</h1>
+          <form onsubmit="submitCustomStickerWA(event)" class="manga-panel p-5 space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[11px] font-black uppercase mb-1">Masukkan Nama *</label>
+                <input id="cs-nama" type="text" required placeholder="Nama kamu" class="w-full px-3 py-2.5 text-xs font-semibold bg-paper manga-sm" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-black uppercase mb-1">Masukkan No. WA *</label>
+                <input id="cs-wa" type="tel" required placeholder="08xxxxxxxxxx" class="w-full px-3 py-2.5 text-xs font-semibold bg-paper manga-sm" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-[11px] font-black uppercase mb-1">Mau Cetak Apa? *</label>
+                <select id="cs-cetak" class="w-full px-3 py-2.5 text-xs font-bold bg-paper manga-sm">
+                  <option value="Sticker">Sticker</option>
+                  <option value="Banner">Banner</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-black uppercase mb-1">Pilih Bahan *</label>
+                <select id="cs-bahan" class="w-full px-3 py-2.5 text-xs font-bold bg-paper manga-sm">
+                  <option value="Vinyl">Vinyl</option>
+                  <option value="Hologram">Hologram</option>
+                  <option value="Chromo">Chromo</option>
+                  <option value="Silver">Silver</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-black uppercase mb-1">Qty / Lembar A3 *</label>
+                <input id="cs-qty" type="number" min="1" value="1" required class="w-full px-3 py-2.5 text-xs font-bold bg-paper manga-sm" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-black uppercase mb-1">Sudah Punya Desain atau Belum? *</label>
+              <select id="cs-design" onchange="toggleDesignInfo()" class="w-full px-3 py-2.5 text-xs font-bold bg-paper manga-sm">
+                <option value="SUDAH">Sudah punya desain</option>
+                <option value="BELUM">Belum punya desain</option>
+              </select>
+              <div id="cs-design-info" class="mt-2 border-2 border-ink bg-mangaYellow/40 p-2.5 text-xs">
+                Kirim file desain kamu via <strong>WhatsApp</strong> atau <strong>Email: ${EMAIL_TOKO}</strong>.
+              </div>
+            </div>
+
+            <button type="submit" class="w-full manga-btn bg-brand text-white py-3 text-xs font-black uppercase tracking-wider">
+              Chat Penjual (Tanya-Tanya & Konfirmasi)
+            </button>
+          </form>
+        </div>
+      `;
+    }
+
+    // ==============================
+    // ROUTER
+    // ==============================
+    function router() {
+      const hash = location.hash || '#/';
+      if (hash.startsWith('#/produk/')) {
+        const id = decodeURIComponent(hash.replace('#/produk/', ''));
+        state.selectedImageIdx = 0;
+        renderDetail(id);
+      } else if (hash === '#/keranjang') {
+        renderCartPage();
+      } else if (hash === '#/checkout') {
+        renderCheckout();
+      } else if (hash === '#/pesanan') {
+        renderOrders();
+      } else if (hash === '#/custom') {
+        renderCustom();
+      } else {
+        renderHome();
+      }
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+
+    window.addEventListener('hashchange', router);
     window.addEventListener('DOMContentLoaded', () => {
-      loadProducts();
-      renderCategoryTabs();
-      renderCatalog();
-      renderCart();
+      loadState();
+      updateCartBadge();
+      router();
     });
   </script>
 </body>
