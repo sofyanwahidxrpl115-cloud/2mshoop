@@ -1014,8 +1014,11 @@ function openOrderDetailModal(orderId) {
       return pickField(o, ['name', 'nama', 'customerName', 'customer_name', 'Nama', 'Pembeli']) || '-';
     }
     function orderWa(o) {
-      return pickField(o, ['wa', 'noWa', 'no_wa', 'phone', 'hp', 'No WA', 'No. WA', 'WhatsApp']) || '-';
-    }
+  return pickField(o, [
+    'wa', 'noWa', 'no_wa', 'nowa', 'phone', 'hp', 'noHp', 'no_hp',
+    'whatsapp', 'kontak', 'No Wa', 'No. WA', 'WhatsApp'
+  ]) || '-';
+}
     function orderAddress(o) {
       return pickField(o, ['address', 'alamat', 'Alamat', 'shippingAddress', 'Motor']) || '-';
     }
