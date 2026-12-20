@@ -995,6 +995,36 @@
       }
     }
 
+    function pickField(obj, keys) {
+      if (!obj || typeof obj !== 'object') return '';
+      const lowerMap = {};
+      Object.keys(obj).forEach(k => { lowerMap[k.toLowerCase().replace(/[^a-z0-9]/g, '')] = obj[k]; });
+      for (const k of keys) {
+        const v = obj[k];
+        if (v !== undefined && v !== null && String(v).trim() !== '') return String(v).trim();
+        const norm = k.toLowerCase().replace(/[^a-z0-9]/g, '');
+        const lv = lowerMap[norm];
+        if (lv !== undefined && lv !== null && String(lv).trim() !== '') return String(lv).trim();
+      }
+      return '';
+    }
+
+    function orderName(o) {
+      return pickField(o, ['name', 'nama', 'customerName', 'customer_name', 'Nama', 'Pembeli']) || '-';
+    }
+    function orderWa(o) {
+      return pickField(o, ['wa', 'noWa', 'no_wa', 'phone', 'hp', 'No WA', 'No. WA', 'WhatsApp']) || '-';
+    }
+    function orderAddress(o) {
+      return pickField(o, ['address', 'alamat', 'Alamat', 'shippingAddress', 'Motor']) || '-';
+    }
+    function orderDate(o) {
+      return pickField(o, ['date', 'tanggal', 'Tanggal', 'createdAt']) || '-';
+    }
+    function orderSummary(o) {
+      return pickField(o, ['itemsSummary', 'produk', 'Produk', 'itemsText']) || '-';
+    }
+
     window.addEventListener('DOMContentLoaded', () => {
       loadAllLocal();
       try {
