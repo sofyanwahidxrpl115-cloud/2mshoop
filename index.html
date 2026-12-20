@@ -111,7 +111,7 @@
   <script>
     let WA_NUMBER = '6285875274929';
     let EMAIL_TOKO = 'mondarmandirshoop@gmail.com';
-    const SHEETS_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbx4CsnqvNbrI1b9d5MJ2pAJ9GKVJokKIEO5XBkoHELDQXgb1wEIq1sacWbbHmyvJwJ14A/exec'; // Isi URL Web App Google Apps Script v5.1
+    const SHEETS_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbx4CsnqvNbrI1b9d5MJ2pAJ9GKVJokKIEO5XBkoHELDQXgb1wEIq1sacWbbHmyvJwJ14A/exec';
 
     const STORAGE_PRODUCTS = '2m_shoop_html_products_v1';
     const STORAGE_CART = '2m_shoop_cart_v1';
@@ -174,11 +174,20 @@
 
     const TIMELINE_STEPS = [
       'Pesanan Dibuat',
-      'Pembayaran QRIS Berhasil',
+      'Pembayaran Berhasil',
       'Sedang Dicetak',
       'Dikirim',
       'Selesai'
     ];
+
+    function stepToStatus(step) {
+      const s = Number(step);
+      if (s < 0) return 'DIBATALKAN';
+      if (s === 0) return 'MENUNGGU_VERIFIKASI';
+      if (s <= 2) return 'DIPROSES';
+      if (s === 3) return 'DIKIRIM';
+      return 'SELESAI';
+    }
 
     let state = {
       products: [],
@@ -191,7 +200,9 @@
       activeOrderTab: 'SEMUA',
       selectedMaterial: {},
       selectedImageIdx: 0,
-      toast: ''
+      toast: '',
+      syncing: false,
+      submittingCheckout: false
     };
 
     function rp(n) { return 'Rp ' + Number(n || 0).toLocaleString('id-ID'); }
@@ -224,10 +235,12 @@
       } catch { state.orders = []; }
     }
 
-    async function syncFromSheets() {
+    async function syncFromSheets(showNotify = false) {
       if (!SHEETS_WEBHOOK_URL) return;
+      state.syncing = true;
+      router();
       try {
-        const res = await fetch(`${SHEETS_WEBHOOK_URL}?action=get_all`);
+        const res = await fetch(`${SHEETS_WEBHOOK_URL}?action=get_all&_t=${Date.now()}`, { redirect: 'follow' });
         const json = await res.json();
         if (!json || !json.ok) return;
 
@@ -250,18 +263,21 @@
           if (json.profile.email) EMAIL_TOKO = String(json.profile.email).trim();
         }
 
-        if (Array.isArray(json.orders) && json.orders.length) {
-          const byId = new Map();
-          [...state.orders, ...json.orders].forEach(o => {
-            if (o && o.id) byId.set(String(o.id), { ...byId.get(String(o.id)), ...o });
-          });
-          state.orders = Array.from(byId.values());
+        if (Array.isArray(json.orders)) {
+          const sheetOrders = json.orders.filter(o => o && o.id);
+          const sheetIds = new Set(sheetOrders.map(o => String(o.id)));
+          const pendingLocal = state.orders.filter(o => o && o.id && o.syncPending && !sheetIds.has(String(o.id)));
+          state.orders = [...pendingLocal, ...sheetOrders];
           saveOrders();
         }
 
-        router();
+        if (showNotify) setToast('Status pesanan berhasil diperbarui.');
       } catch (err) {
-        console.warn('Sinkronisasi Sheets gagal, pakai cache lokal:', err);
+        console.warn('Sinkronisasi Sheets gagal:', err);
+        if (showNotify) setToast('Gagal memuat dari server, menampilkan cache lokal.');
+      } finally {
+        state.syncing = false;
+        router();
       }
     }
 
@@ -282,7 +298,8 @@
 
     function handleSearch(val) {
       state.search = val || '';
-      if (!location.hash || location.hash === '#/' || location.hash === '#') {
+      const isHome = !location.hash || location.hash === '#/' || location.hash === '#';
+      if (isHome) {
         renderHome();
       } else if (val.trim().length > 0) {
         location.hash = '#/';
@@ -321,6 +338,17 @@
     function renderToast() {
       if (!state.toast) return '';
       return `<div class="manga-sm bg-mangaYellow text-ink px-4 py-2.5 text-xs font-black">${esc(state.toast)}</div>`;
+    }
+
+    function statusLabel(st) {
+      const map = {
+        MENUNGGU_VERIFIKASI: 'Menunggu Verifikasi',
+        DIPROSES: 'Diproses',
+        DIKIRIM: 'Dikirim',
+        SELESAI: 'Selesai',
+        DIBATALKAN: 'Dibatalkan'
+      };
+      return map[st] || st || 'Diproses';
     }
 
     function renderHome() {
@@ -595,8 +623,8 @@
               </div>
             </div>
 
-            <button type="submit" class="w-full manga-btn bg-brand text-white py-3 text-xs font-black uppercase tracking-wider">
-              Sudah Bayar
+            <button type="submit" ${state.submittingCheckout ? 'disabled' : ''} class="w-full manga-btn bg-brand text-white py-3 text-xs font-black uppercase tracking-wider disabled:opacity-60">
+              ${state.submittingCheckout ? 'Mengirim Pesanan...' : 'Konfirmasi Pesanan'}
             </button>
           </form>
         </div>
@@ -605,8 +633,18 @@
 
     async function submitCheckout(e) {
       e.preventDefault();
+      if (state.submittingCheckout) return;
+      state.submittingCheckout = true;
+      renderCheckout();
+
       const orderId = '2M-' + Date.now().toString().slice(-6);
       const subtotal = state.cart.reduce((s, i) => s + (i.price * i.qty), 0);
+      const payment = document.getElementById('co-payment').value;
+      const isCod = payment === 'COD';
+      const initStep = isCod ? 2 : 0;
+      const initStatus = stepToStatus(initStep);
+      const itemsSnapshot = [...state.cart];
+
       const newOrder = {
         action: 'create_order',
         id: orderId,
@@ -615,60 +653,74 @@
         wa: document.getElementById('co-wa').value.trim(),
         address: document.getElementById('co-alamat').value.trim(),
         shipping: document.getElementById('co-shipping').value,
-        payment: document.getElementById('co-payment').value,
-        items: [...state.cart],
+        payment: payment,
+        items: itemsSnapshot,
+        itemsSummary: itemsSnapshot.map(i => `${i.name} (${i.material || '-'}) x${Number(i.qty || 1)}`).join(' | '),
         total: subtotal,
-        status: 'DIPROSES',
-        timelineStep: 2
+        status: initStatus,
+        timelineStep: initStep,
+        syncPending: true
       };
 
-      state.orders.unshift(newOrder);
-      saveOrders();
-
+      let synced = false;
       if (SHEETS_WEBHOOK_URL) {
         try {
-          await fetch(SHEETS_WEBHOOK_URL, {
+          const res = await fetch(SHEETS_WEBHOOK_URL, {
             method: 'POST',
-            mode: 'no-cors',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(newOrder)
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(newOrder),
+            redirect: 'follow'
           });
+          const json = await res.json();
+          if (json && json.ok) {
+            synced = true;
+            newOrder.syncPending = false;
+          }
         } catch (err) {
           console.warn('Gagal kirim ke Spreadsheet:', err);
         }
       }
 
+      state.orders.unshift(newOrder);
+      saveOrders();
       state.cart = [];
       saveCart();
-      setToast(`Pesanan #${orderId} berhasil dicatat.`);
+      state.submittingCheckout = false;
+
+      if (synced) {
+        setToast(`Pesanan #${orderId} tersimpan di server.`);
+      } else {
+        setToast(`Pesanan #${orderId} dicatat lokal. Klik Refresh Status untuk cek sinkronisasi.`);
+      }
       location.hash = '#/pesanan';
     }
 
-    function advanceTimeline(orderId) {
-      const ord = state.orders.find(o => o.id === orderId);
-      if (!ord) return;
-      ord.timelineStep = Math.min(4, (Number(ord.timelineStep || 0) + 1));
-      if (ord.timelineStep <= 2) ord.status = 'DIPROSES';
-      else if (ord.timelineStep === 3) ord.status = 'DIKIRIM';
-      else ord.status = 'SELESAI';
-      saveOrders();
-      renderOrders();
-    }
-
     function renderOrders() {
-      const tabs = ['SEMUA', 'DIPROSES', 'DIKIRIM', 'SELESAI'];
+      const tabs = [
+        { key: 'SEMUA', label: 'Semua' },
+        { key: 'MENUNGGU_VERIFIKASI', label: 'Menunggu' },
+        { key: 'DIPROSES', label: 'Diproses' },
+        { key: 'DIKIRIM', label: 'Dikirim' },
+        { key: 'SELESAI', label: 'Selesai' },
+        { key: 'DIBATALKAN', label: 'Batal' }
+      ];
       const filtered = state.orders.filter(o => state.activeOrderTab === 'SEMUA' || o.status === state.activeOrderTab);
 
       document.getElementById('app').innerHTML = `
         <div class="space-y-4">
           ${renderToast()}
-          <h1 class="font-manga text-3xl">PESANAN SAYA</h1>
+          <div class="flex items-center justify-between gap-2">
+            <h1 class="font-manga text-3xl">PESANAN SAYA</h1>
+            <button onclick="syncFromSheets(true)" class="manga-btn bg-white text-ink px-3 py-1.5 text-[11px] font-black uppercase">
+              ${state.syncing ? 'Memuat...' : '↻ Refresh Status'}
+            </button>
+          </div>
 
           <div class="flex items-center gap-2 overflow-x-auto pb-1">
             ${tabs.map(t => `
-              <button onclick="state.activeOrderTab='${t}'; renderOrders();"
-                class="manga-btn shrink-0 px-3 py-1.5 text-xs font-black uppercase ${state.activeOrderTab === t ? 'bg-ink text-mangaYellow' : 'bg-white text-ink'}">
-                ${t === 'SEMUA' ? 'Semua' : t}
+              <button onclick="state.activeOrderTab='${t.key}'; renderOrders();"
+                class="manga-btn shrink-0 px-3 py-1.5 text-xs font-black uppercase ${state.activeOrderTab === t.key ? 'bg-ink text-mangaYellow' : 'bg-white text-ink'}">
+                ${t.label}
               </button>
             `).join('')}
           </div>
@@ -680,17 +732,20 @@
           ` : `
             <div class="space-y-4">
               ${filtered.map(o => {
-                const step = Number(o.timelineStep ?? 1);
+                const step = Number(o.timelineStep ?? 0);
+                const isCancelled = o.status === 'DIBATALKAN';
                 const items = Array.isArray(o.items) ? o.items : [];
-                const chatText = encodeURIComponent(`Halo 2M SHOOP, saya mau tanya pesanan #${o.id} atas nama ${o.name}.`);
+                const chatText = encodeURIComponent(`Halo 2M SHOOP, saya mau konfirmasi pesanan #${o.id} atas nama ${o.name}.`);
                 return `
                   <article class="manga-panel p-4 space-y-3">
                     <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-ink pb-2">
                       <div>
-                        <p class="font-black text-sm">#${esc(o.id)} • ${esc(o.name)}</p>
+                        <p class="font-black text-sm">#${esc(o.id)} • ${esc(o.name)} ${o.syncPending ? '<span class="text-[10px] text-brand">(menunggu sync)</span>' : ''}</p>
                         <p class="text-[11px] font-semibold text-gray-500">${esc(o.date)} • ${esc(o.shipping)} • ${esc(o.payment)}</p>
                       </div>
-                      <span class="bg-mangaYellow text-ink border-2 border-ink text-[10px] font-black px-2 py-0.5 uppercase">${esc(o.status)}</span>
+                      <span class="${isCancelled ? 'bg-brand text-white' : 'bg-mangaYellow text-ink'} border-2 border-ink text-[10px] font-black px-2 py-0.5 uppercase">
+                        ${esc(statusLabel(o.status))}
+                      </span>
                     </div>
 
                     <div class="text-xs space-y-1">
@@ -703,8 +758,10 @@
                     </div>
 
                     <div class="bg-paper border-2 border-ink p-3 space-y-1.5">
-                      <p class="text-[10px] font-black uppercase text-gray-600">Timeline Status:</p>
-                      ${TIMELINE_STEPS.map((label, idx) => `
+                      <p class="text-[10px] font-black uppercase text-gray-600">Timeline Status (Diupdate Admin):</p>
+                      ${isCancelled ? `
+                        <p class="text-xs font-black text-brand">Pesanan dibatalkan oleh admin.</p>
+                      ` : TIMELINE_STEPS.map((label, idx) => `
                         <div class="flex items-center gap-2 text-xs ${idx <= step ? 'font-black text-ink' : 'text-gray-400'}">
                           <span class="w-4 h-4 rounded-full border-2 border-ink inline-flex items-center justify-center text-[9px] ${idx <= step ? 'bg-brand text-white' : 'bg-white'}">
                             ${idx <= step ? '✓' : ''}
@@ -715,11 +772,6 @@
                     </div>
 
                     <div class="flex flex-wrap gap-2">
-                      ${step < 4 ? `
-                        <button onclick="advanceTimeline('${esc(o.id)}')" class="manga-btn bg-white text-ink px-3 py-2 text-[11px] font-black uppercase">
-                          Simulasi Status Berikutnya →
-                        </button>
-                      ` : ''}
                       <a href="https://wa.me/${WA_NUMBER}?text=${chatText}" target="_blank" rel="noopener"
                         class="manga-btn bg-mangaYellow text-ink px-3.5 py-2 text-[11px] font-black uppercase">
                         CHAT PENJUAL
@@ -852,7 +904,7 @@
       loadState();
       updateCartBadge();
       router();
-      syncFromSheets();
+      syncFromSheets(false);
     });
   </script>
 </body>
