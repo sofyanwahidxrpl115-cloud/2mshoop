@@ -581,11 +581,12 @@
       return [];
     }
 
-    function openOrderDetailModal(orderId) {
+function openOrderDetailModal(orderId) {
       const o = orders.find(x => String(x.id) === String(orderId));
       if (!o) return;
       const items = parseOrderItems(o);
-      const waDigits = String(o.wa || '').replace(/\D/g, '').replace(/^0/, '62');
+      const waRaw = orderWa(o);
+      const waDigits = String(waRaw === '-' ? '' : waRaw).replace(/\D/g, '').replace(/^0/, '62');
 
       document.getElementById('od-title').textContent = `Detail Pesanan #${o.id}`;
       document.getElementById('od-subtitle').textContent = `${orderDate(o)} • Status: ${o.status || '-'}`;
@@ -609,10 +610,10 @@
       document.getElementById('od-body').innerHTML = `
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-gray-50 p-3.5 rounded-xl border border-gray-200">
           <div><span class="text-gray-500 block text-[10px] uppercase font-bold">Pembeli</span><span class="font-bold text-gray-900">${esc(orderName(o))}</span></div>
-          <div><span class="text-gray-500 block text-[10px] uppercase font-bold">No. WA</span><span class="font-bold text-gray-900">${esc(o.wa || '-')}</span></div>
+          <div><span class="text-gray-500 block text-[10px] uppercase font-bold">No. WA</span><span class="font-bold text-gray-900">${esc(waRaw)}</span></div>
           <div><span class="text-gray-500 block text-[10px] uppercase font-bold">Pengiriman</span><span class="font-semibold">${esc(o.shipping || '-')}</span></div>
           <div><span class="text-gray-500 block text-[10px] uppercase font-bold">Pembayaran</span><span class="font-semibold">${esc(o.payment || '-')}</span></div>
-          <div class="sm:col-span-2"><span class="text-gray-500 block text-[10px] uppercase font-bold">Alamat</span><span class="font-semibold">${esc(o.address || '-')}</span></div>
+          <div class="sm:col-span-2"><span class="text-gray-500 block text-[10px] uppercase font-bold">Alamat</span><span class="font-semibold">${esc(orderAddress(o))}</span></div>
         </div>
         <div class="border border-gray-200 rounded-xl p-3.5">
           <p class="text-[10px] uppercase font-bold text-gray-500 mb-2">Barang yang Diorder</p>
