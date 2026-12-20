@@ -74,8 +74,7 @@
 </head>
 <body class="font-sans antialiased min-h-screen flex flex-col">
 
-  <!-- HEADER GLOBAL -->
-  <header class="sticky top-0 z-40 bg-white border-b-3 border-ink">
+  <header class="sticky top-0 z-40 bg-white border-b-[3px] border-ink">
     <div class="max-w-3xl mx-auto px-4 py-3 flex items-center gap-3">
       <a href="#/" class="flex items-center gap-2 shrink-0">
         <div class="w-9 h-9 bg-brand text-white font-manga text-xl flex items-center justify-center manga-sm -rotate-3">2M</div>
@@ -93,7 +92,6 @@
       </a>
     </div>
 
-    <!-- MINI NAV -->
     <nav class="bg-ink text-white text-[11px] font-black uppercase tracking-wider">
       <div class="max-w-3xl mx-auto px-4 flex items-center gap-5 overflow-x-auto py-2 whitespace-nowrap">
         <a href="#/" class="hover:text-mangaYellow">Beranda</a>
@@ -104,23 +102,18 @@
     </nav>
   </header>
 
-  <!-- KONTEN DINAMIS -->
   <main id="app" class="max-w-3xl w-full mx-auto px-4 py-5 flex-1"></main>
 
-  <!-- FOOTER -->
   <footer class="max-w-3xl w-full mx-auto px-4 pb-8 pt-2 text-center text-[11px] font-bold text-gray-600">
     © 2026 <span class="text-brand font-black">2M SHOOP</span> — Universal Comic Manga Sticker Store
   </footer>
 
   <script>
-    // ==============================
-    // KONFIGURASI TOKO & SPREADSHEET
-    // ==============================
-    const WA_NUMBER = '6285875274929'; // Ganti nomor WA penjual
-    const EMAIL_TOKO = 'mondarmandirshoop@gmail.com'; // Ganti email terima desain
-    const SHEETS_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbx4CsnqvNbrI1b9d5MJ2pAJ9GKVJokKIEO5XBkoHELDQXgb1wEIq1sacWbbHmyvJwJ14A/exec'; // Opsional: isi URL Google Apps Script Web App untuk simpan & baca Spreadsheet
+    let WA_NUMBER = '6281234567890';
+    let EMAIL_TOKO = 'order@2mshoop.com';
+    const SHEETS_WEBHOOK_URL = ''; // Isi URL Web App Google Apps Script v5.1
 
-    const STORAGE_PRODUCTS = '2m_shoop_html_products_v1'; // Sinkron dengan menu Admin
+    const STORAGE_PRODUCTS = '2m_shoop_html_products_v1';
     const STORAGE_CART = '2m_shoop_cart_v1';
     const STORAGE_ORDERS = '2m_shoop_orders_v1';
 
@@ -189,17 +182,30 @@
 
     let state = {
       products: [],
+      categories: [],
+      materials: [],
       cart: [],
       orders: [],
       search: '',
       activeCategory: 'ALL',
       activeOrderTab: 'SEMUA',
       selectedMaterial: {},
-      selectedImageIdx: 0
+      selectedImageIdx: 0,
+      toast: ''
     };
 
     function rp(n) { return 'Rp ' + Number(n || 0).toLocaleString('id-ID'); }
     function esc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+    function setToast(msg) {
+      state.toast = msg;
+      setTimeout(() => {
+        if (state.toast === msg) {
+          state.toast = '';
+          router();
+        }
+      }, 3500);
+    }
 
     function loadState() {
       try {
@@ -216,6 +222,47 @@
         const o = JSON.parse(localStorage.getItem(STORAGE_ORDERS) || '[]');
         state.orders = Array.isArray(o) ? o : [];
       } catch { state.orders = []; }
+    }
+
+    async function syncFromSheets() {
+      if (!SHEETS_WEBHOOK_URL) return;
+      try {
+        const res = await fetch(`${SHEETS_WEBHOOK_URL}?action=get_all`);
+        const json = await res.json();
+        if (!json || !json.ok) return;
+
+        if (Array.isArray(json.etalase) && json.etalase.length) {
+          state.products = json.etalase.map(item => ({
+            ...item,
+            materials: Array.isArray(item.materials) && item.materials.length
+              ? item.materials
+              : ['Vinyl', 'Hologram', 'Chromo', 'Silver'],
+            gallery: item.gallery || []
+          }));
+          localStorage.setItem(STORAGE_PRODUCTS, JSON.stringify(state.products));
+        }
+
+        if (Array.isArray(json.categories)) state.categories = json.categories;
+        if (Array.isArray(json.materials)) state.materials = json.materials;
+
+        if (json.profile) {
+          if (json.profile.wa) WA_NUMBER = String(json.profile.wa).replace(/\D/g, '');
+          if (json.profile.email) EMAIL_TOKO = String(json.profile.email).trim();
+        }
+
+        if (Array.isArray(json.orders) && json.orders.length) {
+          const byId = new Map();
+          [...state.orders, ...json.orders].forEach(o => {
+            if (o && o.id) byId.set(String(o.id), { ...byId.get(String(o.id)), ...o });
+          });
+          state.orders = Array.from(byId.values());
+          saveOrders();
+        }
+
+        router();
+      } catch (err) {
+        console.warn('Sinkronisasi Sheets gagal, pakai cache lokal:', err);
+      }
     }
 
     function saveCart() {
@@ -266,20 +313,21 @@
       if (goCheckout) {
         location.hash = '#/checkout';
       } else {
-        const badge = document.getElementById('nav-cart-badge');
-        if (badge) {
-          badge.classList.add('scale-125');
-          setTimeout(() => badge.classList.remove('scale-125'), 200);
-        }
+        setToast(`Ditambahkan ke keranjang: ${p.name} (${material})`);
+        router();
       }
     }
 
-    // ==============================
-    // 1. BERANDA (#/)
-    // ==============================
+    function renderToast() {
+      if (!state.toast) return '';
+      return `<div class="manga-sm bg-mangaYellow text-ink px-4 py-2.5 text-xs font-black">${esc(state.toast)}</div>`;
+    }
+
     function renderHome() {
       const bestSeller = [...state.products].sort((a, b) => Number(b.sold || 0) - Number(a.sold || 0))[0];
-      const cats = ['ALL', ...new Set(state.products.map(p => p.category).filter(Boolean))];
+      const sheetCats = state.categories.map(c => c.name).filter(Boolean);
+      const prodCats = state.products.map(p => p.category).filter(Boolean);
+      const cats = ['ALL', ...new Set([...sheetCats, ...prodCats])];
       const q = state.search.trim().toLowerCase();
 
       const filtered = state.products.filter(p => {
@@ -290,7 +338,7 @@
 
       document.getElementById('app').innerHTML = `
         <div class="space-y-5">
-          <!-- 1 BANNER PRODUK TERLARIS -->
+          ${renderToast()}
           ${bestSeller ? `
           <section onclick="location.hash='#/produk/${esc(bestSeller.id)}'" class="cursor-pointer manga-panel halftone-dark text-white p-5 sm:p-6 relative overflow-hidden">
             <span class="inline-block bg-mangaYellow text-ink text-[10px] font-black uppercase px-2.5 py-0.5 border-2 border-ink -rotate-2 mb-2">
@@ -306,7 +354,6 @@
             </div>
           </section>` : ''}
 
-          <!-- FILTER KATEGORI -->
           <section class="flex items-center gap-2 overflow-x-auto pb-1">
             ${cats.map(c => `
               <button onclick="state.activeCategory='${esc(c)}'; renderHome();"
@@ -316,13 +363,12 @@
             `).join('')}
           </section>
 
-          <!-- LIST PRODUK VERTIKAL 1 KOLOM -->
           <section class="space-y-3">
             ${filtered.length ? filtered.map(p => `
               <article class="manga-panel bg-white p-3 flex items-center gap-3">
                 <a href="#/produk/${esc(p.id)}" class="w-24 h-24 shrink-0 border-2 border-ink speed-lines bg-paper flex items-center justify-center overflow-hidden">
                   ${p.imageUrl
-                    ? `<img src="${esc(p.imageUrl)}" class="w-full h-full object-cover" />`
+                    ? `<img src="${esc(p.imageUrl)}" alt="${esc(p.name)}" class="w-full h-full object-cover" />`
                     : `<span class="font-manga text-2xl text-ink/80">2M</span>`}
                 </a>
                 <div class="flex-1 min-w-0">
@@ -349,9 +395,6 @@
       `;
     }
 
-    // ==============================
-    // 2. DETAIL PRODUK (#/produk/[id])
-    // ==============================
     function renderDetail(id) {
       const p = state.products.find(x => x.id === id);
       if (!p) {
@@ -371,27 +414,25 @@
 
       document.getElementById('app').innerHTML = `
         <div class="space-y-4">
+          ${renderToast()}
           <a href="#/" class="inline-block manga-btn bg-white px-3 py-1 text-xs font-black uppercase">← Kembali</a>
 
           <div class="manga-panel p-4 sm:p-6 space-y-4">
-            <!-- FOTO BESAR -->
-            <div class="w-full h-64 sm:h-80 border-3 border-ink speed-lines bg-paper flex items-center justify-center overflow-hidden">
+            <div class="w-full h-64 sm:h-80 border-[3px] border-ink speed-lines bg-paper flex items-center justify-center overflow-hidden">
               ${showImg
-                ? `<img src="${esc(showImg)}" class="w-full h-full object-contain" />`
+                ? `<img src="${esc(showImg)}" alt="${esc(p.name)}" class="w-full h-full object-contain" />`
                 : `<span class="font-manga text-6xl text-ink/70">2M SHOOP</span>`}
             </div>
 
-            <!-- THUMBNAIL -->
             <div class="flex items-center gap-2 overflow-x-auto">
               ${(imgs.length ? imgs : ['', '', '']).map((src, i) => `
                 <button onclick="state.selectedImageIdx=${i}; renderDetail('${esc(p.id)}');"
                   class="w-16 h-16 shrink-0 border-2 ${state.selectedImageIdx === i ? 'border-brand ring-2 ring-brand' : 'border-ink'} bg-paper speed-lines flex items-center justify-center overflow-hidden">
-                  ${src ? `<img src="${esc(src)}" class="w-full h-full object-cover" />` : `<span class="font-manga text-lg">#${i+1}</span>`}
+                  ${src ? `<img src="${esc(src)}" alt="${esc(p.name)} #${i+1}" class="w-full h-full object-cover" />` : `<span class="font-manga text-lg">#${i+1}</span>`}
                 </button>
               `).join('')}
             </div>
 
-            <!-- INFO -->
             <div class="space-y-2 border-t-2 border-ink pt-3">
               <h1 class="font-black text-xl text-ink leading-tight">${esc(p.name)}</h1>
               <p class="text-xs font-bold text-gray-600">⭐ ${p.rating || 4.9} / 5 • ${Number(p.sold || 0)} Terjual</p>
@@ -402,7 +443,6 @@
               <p class="text-xs text-gray-700 leading-relaxed">${esc(p.description || '')}</p>
             </div>
 
-            <!-- PILIH JENIS BAHAN -->
             <div class="space-y-2">
               <p class="text-xs font-black uppercase">Pilih Jenis Bahan:</p>
               <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -415,7 +455,6 @@
               </div>
             </div>
 
-            <!-- TOMBOL AKSI -->
             <div class="grid grid-cols-2 gap-3 pt-2">
               <button onclick="addToCart('${esc(p.id)}', '${esc(activeMat)}', false)"
                 class="manga-btn bg-white text-ink py-3 text-xs font-black uppercase">
@@ -431,9 +470,6 @@
       `;
     }
 
-    // ==============================
-    // 3. KERANJANG (#/keranjang)
-    // ==============================
     function updateCartQty(key, delta) {
       const item = state.cart.find(i => i.key === key);
       if (!item) return;
@@ -468,7 +504,7 @@
               ${state.cart.map(i => `
                 <div class="manga-panel p-3.5 flex items-center gap-3">
                   <div class="w-16 h-16 shrink-0 border-2 border-ink bg-paper speed-lines flex items-center justify-center overflow-hidden">
-                    ${i.imageUrl ? `<img src="${esc(i.imageUrl)}" class="w-full h-full object-cover" />` : `<span class="font-manga text-xl">2M</span>`}
+                    ${i.imageUrl ? `<img src="${esc(i.imageUrl)}" alt="${esc(i.name)}" class="w-full h-full object-cover" />` : `<span class="font-manga text-xl">2M</span>`}
                   </div>
                   <div class="flex-1 min-w-0">
                     <p class="font-black text-sm truncate">${esc(i.name)}</p>
@@ -501,9 +537,6 @@
       `;
     }
 
-    // ==============================
-    // 4. CHECKOUT (#/checkout)
-    // ==============================
     function renderCheckout() {
       const subtotal = state.cart.reduce((s, i) => s + (i.price * i.qty), 0);
       if (!state.cart.length) {
@@ -575,6 +608,7 @@
       const orderId = '2M-' + Date.now().toString().slice(-6);
       const subtotal = state.cart.reduce((s, i) => s + (i.price * i.qty), 0);
       const newOrder = {
+        action: 'create_order',
         id: orderId,
         date: new Date().toLocaleString('id-ID'),
         name: document.getElementById('co-nama').value.trim(),
@@ -585,13 +619,12 @@
         items: [...state.cart],
         total: subtotal,
         status: 'DIPROSES',
-        timelineStep: 2 // 0:Dibuat, 1:QRIS Berhasil, 2:Sedang Dicetak, 3:Dikirim, 4:Selesai
+        timelineStep: 2
       };
 
       state.orders.unshift(newOrder);
       saveOrders();
 
-      // Kirim ke Google Spreadsheet jika URL Apps Script diisi
       if (SHEETS_WEBHOOK_URL) {
         try {
           await fetch(SHEETS_WEBHOOK_URL, {
@@ -607,12 +640,10 @@
 
       state.cart = [];
       saveCart();
+      setToast(`Pesanan #${orderId} berhasil dicatat.`);
       location.hash = '#/pesanan';
     }
 
-    // ==============================
-    // 5. PESANAN (#/pesanan)
-    // ==============================
     function advanceTimeline(orderId) {
       const ord = state.orders.find(o => o.id === orderId);
       if (!ord) return;
@@ -630,9 +661,9 @@
 
       document.getElementById('app').innerHTML = `
         <div class="space-y-4">
+          ${renderToast()}
           <h1 class="font-manga text-3xl">PESANAN SAYA</h1>
 
-          <!-- TAB STATUS -->
           <div class="flex items-center gap-2 overflow-x-auto pb-1">
             ${tabs.map(t => `
               <button onclick="state.activeOrderTab='${t}'; renderOrders();"
@@ -650,6 +681,7 @@
             <div class="space-y-4">
               ${filtered.map(o => {
                 const step = Number(o.timelineStep ?? 1);
+                const items = Array.isArray(o.items) ? o.items : [];
                 const chatText = encodeURIComponent(`Halo 2M SHOOP, saya mau tanya pesanan #${o.id} atas nama ${o.name}.`);
                 return `
                   <article class="manga-panel p-4 space-y-3">
@@ -662,13 +694,14 @@
                     </div>
 
                     <div class="text-xs space-y-1">
-                      ${(o.items || []).map(i => `<div class="flex justify-between"><span>${esc(i.name)} (${esc(i.material)}) ×${i.qty}</span><span class="font-bold">${rp(i.price*i.qty)}</span></div>`).join('')}
+                      ${items.length
+                        ? items.map(i => `<div class="flex justify-between"><span>${esc(i.name)} (${esc(i.material)}) ×${i.qty}</span><span class="font-bold">${rp(i.price*i.qty)}</span></div>`).join('')
+                        : `<div class="text-gray-600">${esc(o.itemsSummary || '-')}</div>`}
                       <div class="flex justify-between font-black text-brand pt-1 border-t border-dashed border-ink">
                         <span>Total</span><span>${rp(o.total)}</span>
                       </div>
                     </div>
 
-                    <!-- TIMELINE -->
                     <div class="bg-paper border-2 border-ink p-3 space-y-1.5">
                       <p class="text-[10px] font-black uppercase text-gray-600">Timeline Status:</p>
                       ${TIMELINE_STEPS.map((label, idx) => `
@@ -701,15 +734,12 @@
       `;
     }
 
-    // ==============================
-    // 6. CUSTOM STICKER (#/custom)
-    // ==============================
     function toggleDesignInfo() {
       const val = document.getElementById('cs-design').value;
       const box = document.getElementById('cs-design-info');
       if (!box) return;
       if (val === 'SUDAH') {
-        box.innerHTML = `Kirim file desain kamu via <strong>WhatsApp</strong> atau <strong>Email: ${EMAIL_TOKO}</strong>.`;
+        box.innerHTML = `Kirim file desain kamu via <strong>WhatsApp</strong> atau <strong>Email: ${esc(EMAIL_TOKO)}</strong>.`;
       } else {
         box.innerHTML = `Tenang! Tim 2M SHOOP siap <strong>bantu buatkan desainnya</strong> sesuai konsep yang kamu mau.`;
       }
@@ -724,8 +754,8 @@
       const wa = document.getElementById('cs-wa').value.trim();
       const design = document.getElementById('cs-design').value;
       const designText = design === 'SUDAH'
-        ? `Sudah punya desain (kirim via Email/WA)`
-        : `Belum punya desain (minta dibantu buatkan)`;
+        ? 'Sudah punya desain (kirim via Email/WA)'
+        : 'Belum punya desain (minta dibantu buatkan)';
 
       const msg =
         `Halo 2M SHOOP, saya mau tanya/order CUSTOM STICKER:%0A` +
@@ -785,7 +815,7 @@
                 <option value="BELUM">Belum punya desain</option>
               </select>
               <div id="cs-design-info" class="mt-2 border-2 border-ink bg-mangaYellow/40 p-2.5 text-xs">
-                Kirim file desain kamu via <strong>WhatsApp</strong> atau <strong>Email: ${EMAIL_TOKO}</strong>.
+                Kirim file desain kamu via <strong>WhatsApp</strong> atau <strong>Email: ${esc(EMAIL_TOKO)}</strong>.
               </div>
             </div>
 
@@ -797,9 +827,6 @@
       `;
     }
 
-    // ==============================
-    // ROUTER
-    // ==============================
     function router() {
       const hash = location.hash || '#/';
       if (hash.startsWith('#/produk/')) {
@@ -825,6 +852,7 @@
       loadState();
       updateCartBadge();
       router();
+      syncFromSheets();
     });
   </script>
 </body>
