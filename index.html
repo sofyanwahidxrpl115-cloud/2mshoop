@@ -202,7 +202,8 @@
       selectedImageIdx: 0,
       toast: '',
       syncing: false,
-      submittingCheckout: false
+      submittingCheckout: false,
+      checkoutDraft: null
     };
 
     function rp(n) { return 'Rp ' + Number(n || 0).toLocaleString('id-ID'); }
@@ -210,6 +211,7 @@
 
     function setToast(msg) {
       state.toast = msg;
+      router();
       setTimeout(() => {
         if (state.toast === msg) {
           state.toast = '';
@@ -236,11 +238,12 @@
     }
 
     async function syncFromSheets(showNotify = false) {
-      if (!SHEETS_WEBHOOK_URL) return;
+      const endpoint = getCheckoutEndpoint();
+      if (!endpoint) return;
       state.syncing = true;
       router();
       try {
-        const res = await fetch(`${SHEETS_WEBHOOK_URL}?action=get_all&_t=${Date.now()}`, { redirect: 'follow' });
+        const res = await fetch(`${endpoint}?action=get_all&_t=${Date.now()}`, { redirect: 'follow' });
         const json = await res.json();
         if (!json || !json.ok) return;
 
@@ -331,7 +334,6 @@
         location.hash = '#/checkout';
       } else {
         setToast(`Ditambahkan ke keranjang: ${p.name} (${material})`);
-        router();
       }
     }
 
@@ -565,159 +567,185 @@
       `;
     }
 
-function getCheckoutEndpoint() {
-  if (typeof APPS_SCRIPT_URL === 'string' && APPS_SCRIPT_URL.trim()) return APPS_SCRIPT_URL.trim();
-  if (typeof SCRIPT_URL === 'string' && SCRIPT_URL.trim()) return SCRIPT_URL.trim();
-  return '';
-}
-
-function renderCheckout() {
-  const subtotal = (state.cart || []).reduce((s, i) => s + (Number(i.price || 0) * Number(i.qty || 1)), 0);
-  const appEl = document.getElementById('app');
-  if (!appEl) return;
-
-  if (!state.cart || !state.cart.length) {
-    appEl.innerHTML = `
-      <div class="manga-panel p-8 text-center space-y-3">
-        <p class="font-black text-sm">Belum ada item untuk di-checkout.</p>
-        <a href="#/" class="inline-block manga-btn bg-ink text-white px-5 py-2.5 text-xs font-black uppercase">Ke Beranda</a>
-      </div>`;
-    return;
-  }
-
-  const draft = state.checkoutDraft || {};
-  appEl.innerHTML = `
-    <div class="space-y-4">
-      <h1 class="font-manga text-3xl">CHECKOUT</h1>
-      <form id="checkout-form" onsubmit="submitCheckout(event)" class="manga-panel p-5 space-y-4">
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label class="block text-[11px] font-black uppercase mb-1">Nama *</label>
-            <input id="co-nama" name="nama" type="text" required value="${esc(draft.name || '')}" placeholder="Nama lengkap" class="w-full px-3 py-2.5 text-xs font-semibold bg-paper manga-sm" />
-          </div>
-          <div>
-            <label class="block text-[11px] font-black uppercase mb-1">No. WA *</label>
-            <input id="co-wa" name="wa" type="tel" required value="${esc(draft.wa || '')}" placeholder="08xxxxxxxxxx" class="w-full px-3 py-2.5 text-xs font-semibold bg-paper manga-sm" />
-          </div>
-        </div>
-
-        <div>
-          <label class="block text-[11px] font-black uppercase mb-1">Alamat *</label>
-          <textarea id="co-alamat" name="alamat" rows="2" required placeholder="Alamat lengkap pengiriman..." class="w-full px-3 py-2.5 text-xs font-semibold bg-paper manga-sm">${esc(draft.address || '')}</textarea>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label class="block text-[11px] font-black uppercase mb-1">Pilih Pengiriman *</label>
-            <select id="co-shipping" name="shipping" class="w-full px-3 py-2.5 text-xs font-bold bg-paper manga-sm">
-              <option value="Ambil di Workshop (Gratis)" ${draft.shipping === 'Ambil di Workshop (Gratis)' ? 'selected' : ''}>Ambil di Workshop (Gratis)</option>
-              <option value="COD Tengah Tengah (Kena Biaya)" ${draft.shipping === 'COD Tengah Tengah (Kena Biaya)' ? 'selected' : ''}>COD Tengah Tengah (Kena Biaya)</option>
-              <option value="Kirim - Kirim" ${draft.shipping === 'Kirim - Kirim' ? 'selected' : ''}>Kirim - Kirim</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-[11px] font-black uppercase mb-1">Pilih Pembayaran *</label>
-            <select id="co-payment" name="payment" class="w-full px-3 py-2.5 text-xs font-bold bg-paper manga-sm">
-              <option value="QRIS" ${draft.payment === 'QRIS' ? 'selected' : ''}>QRIS</option>
-              <option value="COD" ${draft.payment === 'COD' ? 'selected' : ''}>COD</option>
-              <option value="Transfer" ${draft.payment === 'Transfer' ? 'selected' : ''}>Transfer</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="border-2 border-ink bg-paper p-3 text-xs space-y-1">
-          <p class="font-black uppercase">Ringkasan Item (${state.cart.length}):</p>
-          ${state.cart.map(i => `<div class="flex justify-between"><span>${esc(i.name)} (${esc(i.material || '-')}) ×${i.qty}</span><span class="font-bold">${rp(i.price * i.qty)}</span></div>`).join('')}
-          <div class="flex justify-between border-t border-ink pt-1.5 mt-1.5 font-black text-sm">
-            <span>Total</span><span class="text-brand">${rp(subtotal)}</span>
-          </div>
-        </div>
-
-        <button type="submit" ${state.submittingCheckout ? 'disabled' : ''} class="w-full manga-btn bg-brand text-white py-3 text-xs font-black uppercase tracking-wider disabled:opacity-60">
-          ${state.submittingCheckout ? 'Mengirim Pesanan...' : 'Konfirmasi Pesanan'}
-        </button>
-      </form>
-    </div>
-  `;
-}
-
-async function submitCheckout(e) {
-  e.preventDefault();
-  if (state.submittingCheckout) return;
-
-  const form = e.currentTarget || document.getElementById('checkout-form');
-  const name = (form?.querySelector('#co-nama')?.value || document.getElementById('co-nama')?.value || '').trim();
-  const wa = (form?.querySelector('#co-wa')?.value || document.getElementById('co-wa')?.value || '').trim();
-  const address = (form?.querySelector('#co-alamat')?.value || document.getElementById('co-alamat')?.value || '').trim();
-  const shipping = (form?.querySelector('#co-shipping')?.value || document.getElementById('co-shipping')?.value || 'Ambil di Workshop (Gratis)').trim();
-  const payment = (form?.querySelector('#co-payment')?.value || document.getElementById('co-payment')?.value || 'QRIS').trim();
-
-  if (!name || !wa || !address) {
-    if (typeof setToast === 'function') setToast('Nama, No. WA, dan Alamat wajib diisi.');
-    else alert('Nama, No. WA, dan Alamat wajib diisi.');
-    return;
-  }
-
-  state.checkoutDraft = { name, wa, address, shipping, payment };
-  state.submittingCheckout = true;
-  renderCheckout();
-
-  const endpoint = getCheckoutEndpoint();
-  const subtotal = (state.cart || []).reduce((s, i) => s + (Number(i.price || 0) * Number(i.qty || 1)), 0);
-  const itemsSummary = (state.cart || []).map(i => `${i.name} (${i.material || '-'}) x${i.qty}`).join(', ');
-  const orderId = '2M-' + Math.floor(100000 + Math.random() * 900000);
-  const dateStr = new Date().toLocaleString('id-ID');
-
-  const payload = {
-    action: 'create_order',
-    id: orderId,
-    orderId,
-    date: dateStr,
-    tanggal: dateStr,
-    name,
-    nama: name,
-    wa,
-    noWa: wa,
-    address,
-    alamat: address,
-    shipping,
-    payment,
-    produk: itemsSummary,
-    itemsSummary,
-    total: subtotal,
-    status: 'MENUNGGU_VERIFIKASI',
-    timelineStep: 0,
-    items: state.cart,
-    itemsJson: JSON.stringify(state.cart)
-  };
-
-  try {
-    if (endpoint) {
-      const res = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify(payload),
-        redirect: 'follow'
-      });
-      const json = await res.json().catch(() => ({ ok: true }));
-      if (json && json.ok === false) {
-        throw new Error(json.error || 'Gagal menyimpan pesanan.');
-      }
+    function getCheckoutEndpoint() {
+      if (typeof SHEETS_WEBHOOK_URL === 'string' && SHEETS_WEBHOOK_URL.trim()) return SHEETS_WEBHOOK_URL.trim();
+      if (typeof APPS_SCRIPT_URL === 'string' && APPS_SCRIPT_URL.trim()) return APPS_SCRIPT_URL.trim();
+      if (typeof SCRIPT_URL === 'string' && SCRIPT_URL.trim()) return SCRIPT_URL.trim();
+      return '';
     }
 
-    state.cart = [];
-    state.checkoutDraft = null;
-    if (typeof saveCart === 'function') saveCart();
-    if (typeof setToast === 'function') setToast(`Pesanan #${orderId} terkirim!`);
-    location.hash = '#/';
-  } catch (err) {
-    if (typeof setToast === 'function') setToast(err.message || 'Gagal mengirim pesanan.');
-    else alert(err.message || 'Gagal mengirim pesanan.');
-  } finally {
-    state.submittingCheckout = false;
-    if (location.hash.includes('checkout')) renderCheckout();
-  }
-}
+    function renderCheckout() {
+      const subtotal = (state.cart || []).reduce((s, i) => s + (Number(i.price || 0) * Number(i.qty || 1)), 0);
+      const appEl = document.getElementById('app');
+      if (!appEl) return;
+
+      if (!state.cart || !state.cart.length) {
+        appEl.innerHTML = `
+          <div class="manga-panel p-8 text-center space-y-3">
+            <p class="font-black text-sm">Belum ada item untuk di-checkout.</p>
+            <a href="#/" class="inline-block manga-btn bg-ink text-white px-5 py-2.5 text-xs font-black uppercase">Ke Beranda</a>
+          </div>`;
+        return;
+      }
+
+      const draft = state.checkoutDraft || {};
+      appEl.innerHTML = `
+        <div class="space-y-4">
+          ${renderToast()}
+          <h1 class="font-manga text-3xl">CHECKOUT</h1>
+          <form id="checkout-form" onsubmit="submitCheckout(event)" class="manga-panel p-5 space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[11px] font-black uppercase mb-1">Nama *</label>
+                <input id="co-nama" name="nama" type="text" required value="${esc(draft.name || '')}" placeholder="Nama lengkap" class="w-full px-3 py-2.5 text-xs font-semibold bg-paper manga-sm" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-black uppercase mb-1">No. WA *</label>
+                <input id="co-wa" name="wa" type="tel" required value="${esc(draft.wa || '')}" placeholder="08xxxxxxxxxx" class="w-full px-3 py-2.5 text-xs font-semibold bg-paper manga-sm" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-black uppercase mb-1">Alamat *</label>
+              <textarea id="co-alamat" name="alamat" rows="2" required placeholder="Alamat lengkap pengiriman..." class="w-full px-3 py-2.5 text-xs font-semibold bg-paper manga-sm">${esc(draft.address || '')}</textarea>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[11px] font-black uppercase mb-1">Pilih Pengiriman *</label>
+                <select id="co-shipping" name="shipping" class="w-full px-3 py-2.5 text-xs font-bold bg-paper manga-sm">
+                  <option value="Ambil di Workshop (Gratis)" ${draft.shipping === 'Ambil di Workshop (Gratis)' ? 'selected' : ''}>Ambil di Workshop (Gratis)</option>
+                  <option value="COD Tengah Tengah (Kena Biaya)" ${draft.shipping === 'COD Tengah Tengah (Kena Biaya)' ? 'selected' : ''}>COD Tengah Tengah (Kena Biaya)</option>
+                  <option value="Kirim - Kirim" ${draft.shipping === 'Kirim - Kirim' ? 'selected' : ''}>Kirim - Kirim</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-black uppercase mb-1">Pilih Pembayaran *</label>
+                <select id="co-payment" name="payment" class="w-full px-3 py-2.5 text-xs font-bold bg-paper manga-sm">
+                  <option value="QRIS" ${draft.payment === 'QRIS' ? 'selected' : ''}>QRIS</option>
+                  <option value="COD" ${draft.payment === 'COD' ? 'selected' : ''}>COD</option>
+                  <option value="Transfer" ${draft.payment === 'Transfer' ? 'selected' : ''}>Transfer</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="border-2 border-ink bg-paper p-3 text-xs space-y-1">
+              <p class="font-black uppercase">Ringkasan Item (${state.cart.length}):</p>
+              ${state.cart.map(i => `<div class="flex justify-between"><span>${esc(i.name)} (${esc(i.material || '-')}) ×${i.qty}</span><span class="font-bold">${rp(i.price * i.qty)}</span></div>`).join('')}
+              <div class="flex justify-between border-t border-ink pt-1.5 mt-1.5 font-black text-sm">
+                <span>Total</span><span class="text-brand">${rp(subtotal)}</span>
+              </div>
+            </div>
+
+            <button type="submit" ${state.submittingCheckout ? 'disabled' : ''} class="w-full manga-btn bg-brand text-white py-3 text-xs font-black uppercase tracking-wider disabled:opacity-60">
+              ${state.submittingCheckout ? 'Mengirim Pesanan...' : 'Konfirmasi Pesanan'}
+            </button>
+          </form>
+        </div>
+      `;
+    }
+
+    async function submitCheckout(e) {
+      e.preventDefault();
+      if (state.submittingCheckout) return;
+
+      const form = e.currentTarget || document.getElementById('checkout-form');
+      const name = (form?.querySelector('#co-nama')?.value || document.getElementById('co-nama')?.value || '').trim();
+      const wa = (form?.querySelector('#co-wa')?.value || document.getElementById('co-wa')?.value || '').trim();
+      const address = (form?.querySelector('#co-alamat')?.value || document.getElementById('co-alamat')?.value || '').trim();
+      const shipping = (form?.querySelector('#co-shipping')?.value || document.getElementById('co-shipping')?.value || 'Ambil di Workshop (Gratis)').trim();
+      const payment = (form?.querySelector('#co-payment')?.value || document.getElementById('co-payment')?.value || 'QRIS').trim();
+
+      if (!name || !wa || !address) {
+        setToast('Nama, No. WA, dan Alamat wajib diisi.');
+        return;
+      }
+
+      state.checkoutDraft = { name, wa, address, shipping, payment };
+      state.submittingCheckout = true;
+      renderCheckout();
+
+      const endpoint = getCheckoutEndpoint();
+      const cartSnapshot = state.cart.map(i => ({ ...i }));
+      const subtotal = cartSnapshot.reduce((s, i) => s + (Number(i.price || 0) * Number(i.qty || 1)), 0);
+      const itemsSummary = cartSnapshot.map(i => `${i.name} (${i.material || '-'}) x${i.qty}`).join(' | ');
+      const orderId = '2M-' + Math.floor(100000 + Math.random() * 900000);
+      const dateStr = new Date().toLocaleString('id-ID');
+      const isCod = payment.toUpperCase() === 'COD';
+      const initStep = isCod ? 2 : 0;
+      const initStatus = stepToStatus(initStep);
+
+      const payload = {
+        action: 'create_order',
+        id: orderId,
+        orderId,
+        date: dateStr,
+        tanggal: dateStr,
+        name,
+        nama: name,
+        wa,
+        noWa: wa,
+        address,
+        alamat: address,
+        shipping,
+        payment,
+        produk: itemsSummary,
+        itemsSummary,
+        total: subtotal,
+        status: initStatus,
+        timelineStep: initStep,
+        items: cartSnapshot,
+        itemsJson: JSON.stringify(cartSnapshot)
+      };
+
+      try {
+        if (!endpoint) throw new Error('Endpoint Google Sheets belum dikonfigurasi.');
+
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload),
+          redirect: 'follow'
+        });
+        const text = await res.text();
+        let json = {};
+        try { json = JSON.parse(text); } catch { json = { ok: res.ok }; }
+        if (json && json.ok === false) {
+          throw new Error(json.error || 'Gagal menyimpan pesanan ke Sheets.');
+        }
+
+        const finalId = String(json.id || orderId);
+        state.orders.unshift({
+          id: finalId,
+          date: dateStr,
+          name,
+          wa,
+          address,
+          shipping,
+          payment,
+          items: cartSnapshot,
+          itemsSummary,
+          total: subtotal,
+          status: json.status || initStatus,
+          timelineStep: json.timelineStep ?? initStep,
+          syncPending: false
+        });
+        saveOrders();
+
+        state.cart = [];
+        state.checkoutDraft = null;
+        saveCart();
+        state.toast = `Pesanan #${finalId} berhasil dibuat!`;
+        location.hash = '#/pesanan';
+        router();
+      } catch (err) {
+        console.error('Checkout error:', err);
+        setToast(err.message || 'Gagal mengirim pesanan ke server.');
+      } finally {
+        state.submittingCheckout = false;
+        if (location.hash.includes('checkout')) renderCheckout();
+      }
+    }
 
     function renderOrders() {
       const tabs = [
@@ -759,13 +787,14 @@ async function submitCheckout(e) {
                 const step = Number(o.timelineStep ?? 0);
                 const isCancelled = o.status === 'DIBATALKAN';
                 const items = Array.isArray(o.items) ? o.items : [];
-                const chatText = encodeURIComponent(`Halo 2M SHOOP, saya mau konfirmasi pesanan #${o.id} atas nama ${o.name}.`);
+                const oName = o.name || o.nama || '-';
+                const chatText = encodeURIComponent(`Halo 2M SHOOP, saya mau konfirmasi pesanan #${o.id} atas nama ${oName}.`);
                 return `
                   <article class="manga-panel p-4 space-y-3">
                     <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-ink pb-2">
                       <div>
-                        <p class="font-black text-sm">#${esc(o.id)} • ${esc(o.name)} ${o.syncPending ? '<span class="text-[10px] text-brand">(menunggu sync)</span>' : ''}</p>
-                        <p class="text-[11px] font-semibold text-gray-500">${esc(o.date)} • ${esc(o.shipping)} • ${esc(o.payment)}</p>
+                        <p class="font-black text-sm">#${esc(o.id)} • ${esc(oName)} ${o.syncPending ? '<span class="text-[10px] text-brand">(menunggu sync)</span>' : ''}</p>
+                        <p class="text-[11px] font-semibold text-gray-500">${esc(o.date || o.tanggal || '-')} • ${esc(o.shipping || '-')} • ${esc(o.payment || '-')}</p>
                       </div>
                       <span class="${isCancelled ? 'bg-brand text-white' : 'bg-mangaYellow text-ink'} border-2 border-ink text-[10px] font-black px-2 py-0.5 uppercase">
                         ${esc(statusLabel(o.status))}
@@ -775,7 +804,7 @@ async function submitCheckout(e) {
                     <div class="text-xs space-y-1">
                       ${items.length
                         ? items.map(i => `<div class="flex justify-between"><span>${esc(i.name)} (${esc(i.material)}) ×${i.qty}</span><span class="font-bold">${rp(i.price*i.qty)}</span></div>`).join('')
-                        : `<div class="text-gray-600">${esc(o.itemsSummary || '-')}</div>`}
+                        : `<div class="text-gray-600">${esc(o.itemsSummary || o.produk || '-')}</div>`}
                       <div class="flex justify-between font-black text-brand pt-1 border-t border-dashed border-ink">
                         <span>Total</span><span>${rp(o.total)}</span>
                       </div>
