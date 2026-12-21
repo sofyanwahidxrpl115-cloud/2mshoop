@@ -810,7 +810,8 @@
 
     function openProductModal(id) {
       document.getElementById('product-modal').classList.remove('hidden');
-      document.getElementById('prod-category').innerHTML = categories.map(c => `<option value="${esc(c.name)}">${esc(c.name)}</option>`).join('');
+      const catList = categories.length ? categories : DEFAULT_CATEGORIES;
+      document.getElementById('prod-category').innerHTML = catList.map(c => `<option value="${esc(c.name)}">${esc(c.name)}</option>`).join('');
       const item = id ? products.find(p => p.id === id) : null;
       document.getElementById('product-modal-title').textContent = item ? 'Edit Produk Etalase' : 'Tambah Produk Etalase';
       document.getElementById('prod-id').value = item ? item.id : '';
@@ -841,10 +842,18 @@
     async function saveEtalaseRemote() {
       saveLS(KEYS.ETALASE, products);
       const json = await postAdminJson({ action: 'save_etalase', items: products });
-      if (!json || !json.ok) showToast(json?.error || 'Gagal simpan etalase ke Sheet', 'err');
+      if (!json || !json.ok) {
+        showToast(json?.error || 'Gagal simpan etalase ke Sheet', 'err');
+        return false;
+      }
+      return true;
     }
+    let isSavingProduct = false;
     async function handleSaveProduct(e) {
       e.preventDefault();
+      if (isSavingProduct) return;
+      const form = e.target;
+      const submitBtn = form ? form.querySelector('button[type="submit"]') : null;
       const id = document.getElementById('prod-id').value;
       const name = document.getElementById('prod-name').value.trim();
       const category = document.getElementById('prod-category').value;
@@ -854,9 +863,34 @@
       const imageUrl = document.getElementById('prod-image-url').value.trim();
       const description = document.getElementById('prod-desc').value.trim();
       const mats = [...document.querySelectorAll('.prod-mat-cb:checked')].map(cb => cb.value);
+      if (!name) { showToast('Nama produk wajib diisi.', 'err'); return; }
+
+      const prevProducts = JSON.parse(JSON.stringify(products));
       if (id) products = products.map(p => p.id === id ? { ...p, name, category, price, originalPrice, stock, imageUrl, description, materials: mats } : p);
       else products.unshift({ id: 'stiker-' + Date.now(), name, category, price, originalPrice, stock, promoLabel: originalPrice > price ? 'PROMO' : '', imageUrl, description, materials: mats });
-      await saveEtalaseRemote(); closeProductModal(); renderAll(); showToast('Produk disimpan.');
+
+      isSavingProduct = true;
+      if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Menyimpan...'; }
+      try {
+        const ok = await saveEtalaseRemote();
+        if (!ok) {
+          products = prevProducts;
+          saveLS(KEYS.ETALASE, products);
+          renderAll();
+          return;
+        }
+        closeProductModal();
+        renderAll();
+        showToast('Produk disimpan.');
+      } catch (err) {
+        products = prevProducts;
+        saveLS(KEYS.ETALASE, products);
+        renderAll();
+        showToast('Gagal menyimpan produk: ' + (err?.message || 'error'), 'err');
+      } finally {
+        isSavingProduct = false;
+        if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Simpan Produk'; }
+      }
     }
     async function deleteProduct(id) {
       if (!confirm('Hapus produk ini?')) return;
