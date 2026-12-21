@@ -851,20 +851,37 @@
         img.src = dataUrl;
       });
     }
+    async function uploadProductImageToDrive(dataUrl, fileName) {
+      const json = await postAdminJson({
+        action: 'upload_product_image',
+        dataUrl,
+        fileName
+      });
+      if (!json || !json.ok || !json.imageUrl) {
+        throw new Error(json?.error || 'Upload gambar ke Drive gagal');
+      }
+      return json.imageUrl;
+    }
+
     function handleProdFile(e) {
       const f = e.target.files?.[0];
       if (!f) return;
+      const isPng = f.type === 'image/png' || /\.png$/i.test(f.name);
       const r = new FileReader();
       r.onload = async ev => {
+        const rawDataUrl = String(ev.target?.result || '');
+        const imgInput = document.getElementById('prod-image-url');
         try {
-          const compressed = await compressImageDataUrl(ev.target.result, 800, 0.72);
-          document.getElementById('prod-image-url').value = compressed;
-          previewProdImg(compressed);
-          const approxKb = Math.round((compressed.length * 3) / 4 / 1024);
-          showToast(`Foto dikompres (~${approxKb} KB).`);
-        } catch {
-          document.getElementById('prod-image-url').value = ev.target.result;
-          previewProdImg(ev.target.result);
+          showToast('Mengunggah foto ke Drive...');
+          const payloadDataUrl = isPng
+            ? rawDataUrl
+            : await compressImageDataUrl(rawDataUrl, 1000, 0.8);
+          const driveUrl = await uploadProductImageToDrive(payloadDataUrl, f.name);
+          imgInput.value = driveUrl;
+          previewProdImg(driveUrl);
+          showToast('Foto tersimpan di Drive.');
+        } catch (err) {
+          showToast('Gagal upload ke Drive: ' + (err?.message || 'error'), 'err');
         }
       };
       r.readAsDataURL(f);
