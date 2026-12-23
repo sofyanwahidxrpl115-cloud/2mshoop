@@ -93,11 +93,11 @@
     </div>
 
     <nav class="bg-ink text-white text-[11px] font-black uppercase tracking-wider">
-      <div class="max-w-3xl mx-auto px-4 flex items-center gap-5 overflow-x-auto py-2 whitespace-nowrap">
-        <a href="#/" class="hover:text-mangaYellow">Beranda</a>
-        <a href="#/custom" class="hover:text-mangaYellow">Custom Sticker</a>
-        <a href="#/keranjang" class="hover:text-mangaYellow">Keranjang</a>
-        <a href="#/pesanan" class="hover:text-mangaYellow">Pesanan</a>
+      <div id="main-navbar" class="max-w-3xl mx-auto px-4 flex items-center gap-5 overflow-x-auto py-2 whitespace-nowrap">
+        <a href="#/" data-nav="home" class="nav-link transition-colors hover:text-mangaYellow">Beranda</a>
+        <a href="#/custom" data-nav="custom" class="nav-link transition-colors hover:text-mangaYellow">Custom Sticker</a>
+        <a href="#/keranjang" data-nav="keranjang" class="nav-link transition-colors hover:text-mangaYellow">Keranjang</a>
+        <a href="#/pesanan" data-nav="pesanan" class="nav-link transition-colors hover:text-mangaYellow">Pesanan</a>
       </div>
     </nav>
   </header>
@@ -284,7 +284,6 @@
         state.cart = Array.isArray(c) ? c : [];
       } catch { state.cart = []; }
 
-      // Bersihkan cache lama yang menyimpan seluruh order semua customer
       localStorage.removeItem('2m_shoop_orders_v1');
 
       state.mySavedRefs = getSavedOrderRefs();
@@ -914,7 +913,6 @@
           timelineStep: json.timelineStep ?? initStep
         };
 
-        // Simpan otomatis No. Order + No. WA customer ke localStorage key `my_2m_orders`
         saveOrderRef(finalId, wa, createdOrder);
 
         const existingIdx = state.trackedOrders.findIndex(x => normalizeOrderId(x.id) === finalId);
@@ -1168,8 +1166,30 @@
       `;
     }
 
+    function updateActiveNav() {
+      const hash = location.hash || '#/';
+      let activeKey = 'home';
+      if (hash.startsWith('#/custom')) {
+        activeKey = 'custom';
+      } else if (hash.startsWith('#/keranjang') || hash.startsWith('#/checkout')) {
+        activeKey = 'keranjang';
+      } else if (hash.startsWith('#/pesanan')) {
+        activeKey = 'pesanan';
+      }
+
+      document.querySelectorAll('#main-navbar .nav-link').forEach(link => {
+        const isActive = link.dataset.nav === activeKey;
+        link.classList.toggle('text-mangaYellow', isActive);
+        link.classList.toggle('underline', isActive);
+        link.classList.toggle('decoration-2', isActive);
+        link.classList.toggle('underline-offset-4', isActive);
+        link.classList.toggle('text-white', !isActive);
+      });
+    }
+
     function router() {
       const hash = location.hash || '#/';
+      updateActiveNav();
       if (hash.startsWith('#/produk/')) {
         const id = decodeURIComponent(hash.replace('#/produk/', ''));
         state.selectedImageIdx = 0;
