@@ -115,7 +115,7 @@
 
     const STORAGE_PRODUCTS = '2m_shoop_html_products_v1';
     const STORAGE_CART = '2m_shoop_cart_v1';
-    const STORAGE_ORDERS = '2m_shoop_orders_v1';
+    const STORAGE_MY_ORDERS = 'my_2m_orders';
 
     const DEFAULT_PRODUCTS = [
       {
@@ -189,15 +189,34 @@
       return 'SELESAI';
     }
 
+    function normalizeOrderId(id) {
+      return String(id || '').trim().replace(/^#+/, '').toUpperCase();
+    }
+
+    function normalizeWa(wa) {
+      let digits = String(wa || '').replace(/\D/g, '');
+      if (digits.startsWith('62')) {
+        digits = '0' + digits.slice(2);
+      } else if (digits.startsWith('8')) {
+        digits = '0' + digits;
+      }
+      return digits;
+    }
+
     let state = {
       products: [],
       categories: [],
       materials: [],
       cart: [],
-      orders: [],
+      mySavedRefs: [],
+      trackedOrders: [],
+      showTrackForm: true,
+      trackError: '',
+      trackInputId: '',
+      trackInputWa: '',
+      trackingLoading: false,
       search: '',
       activeCategory: 'ALL',
-      activeOrderTab: 'SEMUA',
       selectedMaterial: {},
       selectedImageIdx: 0,
       toast: '',
@@ -220,6 +239,40 @@
       }, 3500);
     }
 
+    function getSavedOrderRefs() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(STORAGE_MY_ORDERS) || '[]');
+        if (!Array.isArray(raw)) return [];
+        return raw.filter(item => item && item.id && item.wa);
+      } catch {
+        return [];
+      }
+    }
+
+    function saveOrderRef(id, wa, fallbackOrder = null) {
+      const normId = normalizeOrderId(id);
+      const normWa = normalizeWa(wa);
+      if (!normId || !normWa) return;
+
+      const refs = getSavedOrderRefs();
+      const idx = refs.findIndex(r => normalizeOrderId(r.id) === normId && normalizeWa(r.wa) === normWa);
+      const entry = {
+        id: normId,
+        wa: normWa,
+        savedAt: Date.now(),
+        cachedOrder: fallbackOrder || (idx >= 0 ? refs[idx].cachedOrder : null)
+      };
+
+      if (idx >= 0) {
+        refs[idx] = entry;
+      } else {
+        refs.unshift(entry);
+      }
+
+      localStorage.setItem(STORAGE_MY_ORDERS, JSON.stringify(refs));
+      state.mySavedRefs = refs;
+    }
+
     function loadState() {
       try {
         const p = JSON.parse(localStorage.getItem(STORAGE_PRODUCTS) || 'null');
@@ -231,17 +284,19 @@
         state.cart = Array.isArray(c) ? c : [];
       } catch { state.cart = []; }
 
-      try {
-        const o = JSON.parse(localStorage.getItem(STORAGE_ORDERS) || '[]');
-        state.orders = Array.isArray(o) ? o : [];
-      } catch { state.orders = []; }
+      // Bersihkan cache lama yang menyimpan seluruh order semua customer
+      localStorage.removeItem('2m_shoop_orders_v1');
+
+      state.mySavedRefs = getSavedOrderRefs();
+      state.trackedOrders = state.mySavedRefs
+        .map(r => r.cachedOrder)
+        .filter(Boolean);
+      state.showTrackForm = state.mySavedRefs.length === 0;
     }
 
-    async function syncFromSheets(showNotify = false) {
+    async function syncPublicCatalog() {
       const endpoint = getCheckoutEndpoint();
       if (!endpoint) return;
-      state.syncing = true;
-      router();
       try {
         const res = await fetch(`${endpoint}?action=get_all&_t=${Date.now()}`, { redirect: 'follow' });
         const json = await res.json();
@@ -266,31 +321,160 @@
           if (json.profile.email) EMAIL_TOKO = String(json.profile.email).trim();
         }
 
-        if (Array.isArray(json.orders)) {
-          const sheetOrders = json.orders.filter(o => o && o.id);
-          const sheetIds = new Set(sheetOrders.map(o => String(o.id)));
-          const pendingLocal = state.orders.filter(o => o && o.id && o.syncPending && !sheetIds.has(String(o.id)));
-          state.orders = [...pendingLocal, ...sheetOrders];
-          saveOrders();
+        if (!location.hash || location.hash === '#/' || location.hash === '#') {
+          renderHome();
+        }
+      } catch (err) {
+        console.warn('Sinkronisasi katalog gagal:', err);
+      }
+    }
+
+    async function refreshMySavedOrders(showNotify = false) {
+      const refs = getSavedOrderRefs();
+      state.mySavedRefs = refs;
+      if (!refs.length) {
+        state.trackedOrders = [];
+        state.showTrackForm = true;
+        if (location.hash === '#/pesanan') renderOrders();
+        return;
+      }
+
+      const endpoint = getCheckoutEndpoint();
+      if (!endpoint) return;
+
+      state.syncing = true;
+      if (location.hash === '#/pesanan') renderOrders();
+
+      try {
+        const res = await fetch(`${endpoint}?action=get_all&_t=${Date.now()}`, { redirect: 'follow' });
+        const json = await res.json();
+        if (!json || !json.ok || !Array.isArray(json.orders)) {
+          throw new Error('Respons server tidak valid.');
         }
 
-        if (showNotify) setToast('Status pesanan berhasil diperbarui.');
+        const matchedOrders = [];
+        refs.forEach(ref => {
+          const targetId = normalizeOrderId(ref.id);
+          const targetWa = normalizeWa(ref.wa);
+          const found = json.orders.find(o => {
+            if (!o || !o.id) return false;
+            const oId = normalizeOrderId(o.id);
+            const oWa = normalizeWa(o.wa || o.noWa || '');
+            return oId === targetId && oWa === targetWa;
+          });
+
+          if (found) {
+            matchedOrders.push(found);
+            saveOrderRef(targetId, targetWa, found);
+          } else if (ref.cachedOrder) {
+            matchedOrders.push(ref.cachedOrder);
+          }
+        });
+
+        state.trackedOrders = matchedOrders;
+        state.showTrackForm = matchedOrders.length === 0;
+        if (showNotify) setToast('Status pesanan kamu berhasil diperbarui.');
       } catch (err) {
-        console.warn('Sinkronisasi Sheets gagal:', err);
-        if (showNotify) setToast('Gagal memuat dari server, menampilkan cache lokal.');
+        console.warn('Gagal refresh pesanan saya:', err);
+        if (showNotify) setToast('Gagal memuat dari server, menampilkan data tersimpan.');
       } finally {
         state.syncing = false;
-        router();
+        if (location.hash === '#/pesanan') renderOrders();
+      }
+    }
+
+    async function handleTrackOrder(e) {
+      e.preventDefault();
+      if (state.trackingLoading) return;
+
+      const rawId = document.getElementById('track-order-id')?.value || '';
+      const rawWa = document.getElementById('track-order-wa')?.value || '';
+      const cleanId = normalizeOrderId(rawId);
+      const cleanWa = normalizeWa(rawWa);
+
+      state.trackInputId = rawId.trim();
+      state.trackInputWa = rawWa.trim();
+      state.trackError = '';
+
+      if (!cleanId || !cleanWa) {
+        state.trackError = 'Isi No. Order dan No. WA terlebih dahulu.';
+        renderOrders();
+        return;
+      }
+
+      const endpoint = getCheckoutEndpoint();
+      if (!endpoint) {
+        state.trackError = 'Endpoint server belum dikonfigurasi.';
+        renderOrders();
+        return;
+      }
+
+      state.trackingLoading = true;
+      renderOrders();
+
+      try {
+        const res = await fetch(`${endpoint}?action=get_all&_t=${Date.now()}`, { redirect: 'follow' });
+        const json = await res.json();
+        if (!json || !json.ok || !Array.isArray(json.orders)) {
+          throw new Error('Gagal terhubung ke server.');
+        }
+
+        const matched = json.orders.find(o => {
+          if (!o || !o.id) return false;
+          const oId = normalizeOrderId(o.id);
+          const oWa = normalizeWa(o.wa || o.noWa || '');
+          return oId === cleanId && oWa === cleanWa;
+        });
+
+        if (!matched) {
+          state.trackError = 'Pesanan tidak ditemukan. Cek No. Order & No. WA lu.';
+          state.trackingLoading = false;
+          renderOrders();
+          return;
+        }
+
+        saveOrderRef(cleanId, cleanWa, matched);
+
+        const existingIdx = state.trackedOrders.findIndex(x => normalizeOrderId(x.id) === cleanId);
+        if (existingIdx >= 0) {
+          state.trackedOrders[existingIdx] = matched;
+        } else {
+          state.trackedOrders.unshift(matched);
+        }
+
+        state.trackError = '';
+        state.trackInputId = '';
+        state.trackInputWa = '';
+        state.showTrackForm = false;
+        state.toast = `Pesanan #${matched.id} ditemukan!`;
+      } catch (err) {
+        console.error('Track order error:', err);
+        state.trackError = 'Gagal mengambil data pesanan. Coba lagi beberapa saat.';
+      } finally {
+        state.trackingLoading = false;
+        renderOrders();
+      }
+    }
+
+    function openTrackAnotherOrder() {
+      state.trackError = '';
+      state.trackInputId = '';
+      state.trackInputWa = '';
+      state.showTrackForm = true;
+      renderOrders();
+    }
+
+    function closeTrackForm() {
+      if (state.trackedOrders.length > 0) {
+        state.trackError = '';
+        state.showTrackForm = false;
+        renderOrders();
       }
     }
 
     function saveCart() {
       localStorage.setItem(STORAGE_CART, JSON.stringify(state.cart));
       updateCartBadge();
-    }
-
-    function saveOrders() {
-      localStorage.setItem(STORAGE_ORDERS, JSON.stringify(state.orders));
     }
 
     function updateCartBadge() {
@@ -714,8 +898,8 @@
           throw new Error(json.error || 'Gagal menyimpan pesanan ke Sheets.');
         }
 
-        const finalId = String(json.id || orderId);
-        state.orders.unshift({
+        const finalId = normalizeOrderId(json.id || orderId);
+        const createdOrder = {
           id: finalId,
           date: dateStr,
           name,
@@ -727,11 +911,21 @@
           itemsSummary,
           total: subtotal,
           status: json.status || initStatus,
-          timelineStep: json.timelineStep ?? initStep,
-          syncPending: false
-        });
-        saveOrders();
+          timelineStep: json.timelineStep ?? initStep
+        };
 
+        // Simpan otomatis No. Order + No. WA customer ke localStorage key `my_2m_orders`
+        saveOrderRef(finalId, wa, createdOrder);
+
+        const existingIdx = state.trackedOrders.findIndex(x => normalizeOrderId(x.id) === finalId);
+        if (existingIdx >= 0) {
+          state.trackedOrders[existingIdx] = createdOrder;
+        } else {
+          state.trackedOrders.unshift(createdOrder);
+        }
+
+        state.showTrackForm = false;
+        state.trackError = '';
         state.cart = [];
         state.checkoutDraft = null;
         saveCart();
@@ -747,94 +941,136 @@
       }
     }
 
+    function renderTrackFormCard() {
+      const hasSavedOrders = state.trackedOrders.length > 0;
+      return `
+        <form onsubmit="handleTrackOrder(event)" class="manga-panel p-5 space-y-4">
+          <div class="flex items-start justify-between gap-2 border-b-[3px] border-ink pb-3">
+            <div>
+              <span class="inline-block bg-brand text-white text-[10px] font-black uppercase px-2 py-0.5 border-2 border-ink mb-1">
+                VERIFIKASI PRIVASI
+              </span>
+              <h2 class="font-manga text-2xl text-ink leading-none">LACAK PESANAN KAMU</h2>
+              <p class="text-[11px] font-semibold text-gray-600 mt-1">
+                Masukkan No. Order dan No. WhatsApp yang digunakan saat checkout untuk melihat status pesanan.
+              </p>
+            </div>
+            ${hasSavedOrders ? `
+              <button type="button" onclick="closeTrackForm()" class="manga-btn bg-white text-ink px-2.5 py-1 text-[11px] font-black uppercase shrink-0">
+                ✕ Tutup
+              </button>
+            ` : ''}
+          </div>
+
+          ${state.trackError ? `
+            <div class="border-[3px] border-ink bg-brand text-white px-3.5 py-2.5 text-xs font-black">
+              ${esc(state.trackError)}
+            </div>
+          ` : ''}
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] font-black uppercase mb-1">No. Order *</label>
+              <input id="track-order-id" type="text" required value="${esc(state.trackInputId)}"
+                placeholder="Contoh: #2M-405368"
+                class="w-full px-3 py-2.5 text-xs font-bold bg-paper border-[3px] border-ink focus:outline-none focus:ring-2 focus:ring-brand" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-black uppercase mb-1">No. WA Checkout *</label>
+              <input id="track-order-wa" type="tel" required value="${esc(state.trackInputWa)}"
+                placeholder="Contoh: 081234567890"
+                class="w-full px-3 py-2.5 text-xs font-bold bg-paper border-[3px] border-ink focus:outline-none focus:ring-2 focus:ring-brand" />
+            </div>
+          </div>
+
+          <button type="submit" ${state.trackingLoading ? 'disabled' : ''}
+            class="w-full manga-btn bg-brand text-white py-3 text-xs font-black uppercase tracking-wider disabled:opacity-60">
+            ${state.trackingLoading ? 'Mencari Pesanan...' : 'LACAK PESANAN'}
+          </button>
+        </form>
+      `;
+    }
+
+    function renderOrderCard(o) {
+      const step = Number(o.timelineStep ?? 0);
+      const isCancelled = o.status === 'DIBATALKAN';
+      const items = Array.isArray(o.items) ? o.items : [];
+      const oName = o.name || o.nama || '-';
+      const chatText = encodeURIComponent(`Halo 2M SHOOP, saya mau konfirmasi pesanan #${o.id} atas nama ${oName}.`);
+
+      return `
+        <article class="manga-panel p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b-[3px] border-ink pb-2">
+            <div>
+              <p class="font-black text-sm">#${esc(normalizeOrderId(o.id))} • ${esc(oName)}</p>
+              <p class="text-[11px] font-semibold text-gray-500">${esc(o.date || o.tanggal || '-')} • ${esc(o.shipping || '-')} • ${esc(o.payment || '-')}</p>
+            </div>
+            <span class="${isCancelled ? 'bg-brand text-white' : 'bg-mangaYellow text-ink'} border-2 border-ink text-[10px] font-black px-2 py-0.5 uppercase">
+              ${esc(statusLabel(o.status))}
+            </span>
+          </div>
+
+          <div class="text-xs space-y-1">
+            ${items.length
+              ? items.map(i => `<div class="flex justify-between"><span>${esc(i.name)} (${esc(i.material)}) ×${i.qty}</span><span class="font-bold">${rp(i.price * i.qty)}</span></div>`).join('')
+              : `<div class="text-gray-600">${esc(o.itemsSummary || o.produk || '-')}</div>`}
+            <div class="flex justify-between font-black text-brand pt-1 border-t border-dashed border-ink">
+              <span>Total</span><span>${rp(o.total)}</span>
+            </div>
+          </div>
+
+          <div class="bg-paper border-2 border-ink p-3 space-y-1.5">
+            <p class="text-[10px] font-black uppercase text-gray-600">Timeline Status (Diupdate Admin):</p>
+            ${isCancelled ? `
+              <p class="text-xs font-black text-brand">Pesanan dibatalkan oleh admin.</p>
+            ` : TIMELINE_STEPS.map((label, idx) => `
+              <div class="flex items-center gap-2 text-xs ${idx <= step ? 'font-black text-ink' : 'text-gray-400'}">
+                <span class="w-4 h-4 rounded-full border-2 border-ink inline-flex items-center justify-center text-[9px] ${idx <= step ? 'bg-brand text-white' : 'bg-white'}">
+                  ${idx <= step ? '✓' : ''}
+                </span>
+                <span>${label}</span>
+              </div>
+            `).join('')}
+          </div>
+
+          <div class="flex flex-wrap gap-2">
+            <a href="https://wa.me/${WA_NUMBER}?text=${chatText}" target="_blank" rel="noopener"
+              class="manga-btn bg-mangaYellow text-ink px-3.5 py-2 text-[11px] font-black uppercase">
+              CHAT PENJUAL
+            </a>
+          </div>
+        </article>
+      `;
+    }
+
     function renderOrders() {
-      const tabs = [
-        { key: 'SEMUA', label: 'Semua' },
-        { key: 'MENUNGGU_VERIFIKASI', label: 'Menunggu' },
-        { key: 'DIPROSES', label: 'Diproses' },
-        { key: 'DIKIRIM', label: 'Dikirim' },
-        { key: 'SELESAI', label: 'Selesai' },
-        { key: 'DIBATALKAN', label: 'Batal' }
-      ];
-      const filtered = state.orders.filter(o => state.activeOrderTab === 'SEMUA' || o.status === state.activeOrderTab);
+      const hasSavedOrders = state.trackedOrders.length > 0;
+      const shouldShowForm = state.showTrackForm || !hasSavedOrders;
 
       document.getElementById('app').innerHTML = `
         <div class="space-y-4">
           ${renderToast()}
-          <div class="flex items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
             <h1 class="font-manga text-3xl">PESANAN SAYA</h1>
-            <button onclick="syncFromSheets(true)" class="manga-btn bg-white text-ink px-3 py-1.5 text-[11px] font-black uppercase">
-              ${state.syncing ? 'Memuat...' : '↻ Refresh Status'}
-            </button>
+            ${hasSavedOrders ? `
+              <div class="flex items-center gap-2">
+                <button onclick="openTrackAnotherOrder()" class="manga-btn bg-ink text-mangaYellow px-3 py-1.5 text-[11px] font-black uppercase">
+                  + Lacak Order Lain
+                </button>
+                <button onclick="refreshMySavedOrders(true)" class="manga-btn bg-white text-ink px-3 py-1.5 text-[11px] font-black uppercase">
+                  ${state.syncing ? 'Memuat...' : '↻ Refresh'}
+                </button>
+              </div>
+            ` : ''}
           </div>
 
-          <div class="flex items-center gap-2 overflow-x-auto pb-1">
-            ${tabs.map(t => `
-              <button onclick="state.activeOrderTab='${t.key}'; renderOrders();"
-                class="manga-btn shrink-0 px-3 py-1.5 text-xs font-black uppercase ${state.activeOrderTab === t.key ? 'bg-ink text-mangaYellow' : 'bg-white text-ink'}">
-                ${t.label}
-              </button>
-            `).join('')}
-          </div>
+          ${shouldShowForm ? renderTrackFormCard() : ''}
 
-          ${!filtered.length ? `
-            <div class="manga-panel p-8 text-center text-xs font-bold text-gray-500">
-              Belum ada pesanan di tab ini.
-            </div>
-          ` : `
+          ${hasSavedOrders ? `
             <div class="space-y-4">
-              ${filtered.map(o => {
-                const step = Number(o.timelineStep ?? 0);
-                const isCancelled = o.status === 'DIBATALKAN';
-                const items = Array.isArray(o.items) ? o.items : [];
-                const oName = o.name || o.nama || '-';
-                const chatText = encodeURIComponent(`Halo 2M SHOOP, saya mau konfirmasi pesanan #${o.id} atas nama ${oName}.`);
-                return `
-                  <article class="manga-panel p-4 space-y-3">
-                    <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-ink pb-2">
-                      <div>
-                        <p class="font-black text-sm">#${esc(o.id)} • ${esc(oName)} ${o.syncPending ? '<span class="text-[10px] text-brand">(menunggu sync)</span>' : ''}</p>
-                        <p class="text-[11px] font-semibold text-gray-500">${esc(o.date || o.tanggal || '-')} • ${esc(o.shipping || '-')} • ${esc(o.payment || '-')}</p>
-                      </div>
-                      <span class="${isCancelled ? 'bg-brand text-white' : 'bg-mangaYellow text-ink'} border-2 border-ink text-[10px] font-black px-2 py-0.5 uppercase">
-                        ${esc(statusLabel(o.status))}
-                      </span>
-                    </div>
-
-                    <div class="text-xs space-y-1">
-                      ${items.length
-                        ? items.map(i => `<div class="flex justify-between"><span>${esc(i.name)} (${esc(i.material)}) ×${i.qty}</span><span class="font-bold">${rp(i.price*i.qty)}</span></div>`).join('')
-                        : `<div class="text-gray-600">${esc(o.itemsSummary || o.produk || '-')}</div>`}
-                      <div class="flex justify-between font-black text-brand pt-1 border-t border-dashed border-ink">
-                        <span>Total</span><span>${rp(o.total)}</span>
-                      </div>
-                    </div>
-
-                    <div class="bg-paper border-2 border-ink p-3 space-y-1.5">
-                      <p class="text-[10px] font-black uppercase text-gray-600">Timeline Status (Diupdate Admin):</p>
-                      ${isCancelled ? `
-                        <p class="text-xs font-black text-brand">Pesanan dibatalkan oleh admin.</p>
-                      ` : TIMELINE_STEPS.map((label, idx) => `
-                        <div class="flex items-center gap-2 text-xs ${idx <= step ? 'font-black text-ink' : 'text-gray-400'}">
-                          <span class="w-4 h-4 rounded-full border-2 border-ink inline-flex items-center justify-center text-[9px] ${idx <= step ? 'bg-brand text-white' : 'bg-white'}">
-                            ${idx <= step ? '✓' : ''}
-                          </span>
-                          <span>${label}</span>
-                        </div>
-                      `).join('')}
-                    </div>
-
-                    <div class="flex flex-wrap gap-2">
-                      <a href="https://wa.me/${WA_NUMBER}?text=${chatText}" target="_blank" rel="noopener"
-                        class="manga-btn bg-mangaYellow text-ink px-3.5 py-2 text-[11px] font-black uppercase">
-                        CHAT PENJUAL
-                      </a>
-                    </div>
-                  </article>
-                `;
-              }).join('')}
+              ${state.trackedOrders.map(o => renderOrderCard(o)).join('')}
             </div>
-          `}
+          ` : ''}
         </div>
       `;
     }
@@ -957,7 +1193,10 @@
       loadState();
       updateCartBadge();
       router();
-      syncFromSheets(false);
+      syncPublicCatalog();
+      if (state.mySavedRefs.length > 0) {
+        refreshMySavedOrders(false);
+      }
     });
   </script>
 </body>
