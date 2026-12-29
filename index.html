@@ -789,17 +789,23 @@
             </a>
           </div>
           <p class="font-semibold text-ink/90 leading-relaxed">
-            Pengambilan langsung di workshop setelah konfirmasi admin. Klik tombol di atas untuk membuka lokasi di Google Maps.
+            Pembayaran dilakukan langsung di lokasi saat pengambilan pesanan setelah konfirmasi admin.
           </p>
         </div>
       `;
     }
 
-    function toggleWorkshopInfo() {
+    function toggleCheckoutShippingUI() {
       const shippingEl = document.getElementById('co-shipping');
       const boxEl = document.getElementById('co-workshop-info');
-      if (!shippingEl || !boxEl) return;
-      boxEl.classList.toggle('hidden', shippingEl.value !== WORKSHOP_SHIPPING_VALUE);
+      const paymentWrapEl = document.getElementById('co-payment-wrap');
+      const paymentSelectEl = document.getElementById('co-payment');
+      if (!shippingEl) return;
+
+      const isWorkshop = shippingEl.value === WORKSHOP_SHIPPING_VALUE;
+      if (boxEl) boxEl.classList.toggle('hidden', !isWorkshop);
+      if (paymentWrapEl) paymentWrapEl.classList.toggle('hidden', isWorkshop);
+      if (paymentSelectEl) paymentSelectEl.required = !isWorkshop;
     }
 
     function renderCheckout() {
@@ -818,6 +824,8 @@
 
       const draft = state.checkoutDraft || {};
       const selectedShipping = draft.shipping || WORKSHOP_SHIPPING_VALUE;
+      const isWorkshop = selectedShipping === WORKSHOP_SHIPPING_VALUE;
+
       appEl.innerHTML = `
         <div class="space-y-4">
           ${renderToast()}
@@ -839,18 +847,18 @@
               <textarea id="co-alamat" name="alamat" rows="2" required placeholder="Alamat lengkap pengiriman..." class="w-full px-3 py-2.5 text-xs font-semibold bg-paper manga-sm">${esc(draft.address || '')}</textarea>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="grid grid-cols-1 ${isWorkshop ? 'sm:grid-cols-1' : 'sm:grid-cols-2'} gap-3">
               <div>
                 <label class="block text-[11px] font-black uppercase mb-1">Pilih Pengiriman *</label>
-                <select id="co-shipping" name="shipping" onchange="toggleWorkshopInfo()" class="w-full px-3 py-2.5 text-xs font-bold bg-paper manga-sm">
+                <select id="co-shipping" name="shipping" onchange="toggleCheckoutShippingUI()" class="w-full px-3 py-2.5 text-xs font-bold bg-paper manga-sm">
                   <option value="Ambil di Workshop (Gratis)" ${selectedShipping === 'Ambil di Workshop (Gratis)' ? 'selected' : ''}>Ambil di Workshop (Gratis)</option>
                   <option value="COD Tengah Tengah (Kena Biaya)" ${selectedShipping === 'COD Tengah Tengah (Kena Biaya)' ? 'selected' : ''}>COD Tengah Tengah (Kena Biaya)</option>
                   <option value="Kirim - Kirim" ${selectedShipping === 'Kirim - Kirim' ? 'selected' : ''}>Kirim - Kirim</option>
                 </select>
               </div>
-              <div>
+              <div id="co-payment-wrap" class="${isWorkshop ? 'hidden' : ''}">
                 <label class="block text-[11px] font-black uppercase mb-1">Pilih Pembayaran *</label>
-                <select id="co-payment" name="payment" class="w-full px-3 py-2.5 text-xs font-bold bg-paper manga-sm">
+                <select id="co-payment" name="payment" ${isWorkshop ? '' : 'required'} class="w-full px-3 py-2.5 text-xs font-bold bg-paper manga-sm">
                   <option value="QRIS" ${draft.payment === 'QRIS' ? 'selected' : ''}>QRIS</option>
                   <option value="COD" ${draft.payment === 'COD' ? 'selected' : ''}>COD</option>
                   <option value="Transfer" ${draft.payment === 'Transfer' ? 'selected' : ''}>Transfer</option>
@@ -874,7 +882,7 @@
           </form>
         </div>
       `;
-      toggleWorkshopInfo();
+      toggleCheckoutShippingUI();
     }
 
     async function submitCheckout(e) {
@@ -885,9 +893,12 @@
       const name = (form?.querySelector('#co-nama')?.value || document.getElementById('co-nama')?.value || '').trim();
       const wa = (form?.querySelector('#co-wa')?.value || document.getElementById('co-wa')?.value || '').trim();
       const shipping = (form?.querySelector('#co-shipping')?.value || document.getElementById('co-shipping')?.value || WORKSHOP_SHIPPING_VALUE).trim();
+      const isWorkshop = shipping === WORKSHOP_SHIPPING_VALUE;
       const rawAddress = (form?.querySelector('#co-alamat')?.value || document.getElementById('co-alamat')?.value || '').trim();
-      const address = rawAddress || (shipping === WORKSHOP_SHIPPING_VALUE ? 'Ambil di Workshop' : '');
-      const payment = (form?.querySelector('#co-payment')?.value || document.getElementById('co-payment')?.value || 'QRIS').trim();
+      const address = rawAddress || (isWorkshop ? 'Ambil di Workshop' : '');
+      const payment = isWorkshop
+        ? 'Bayar di Workshop'
+        : (form?.querySelector('#co-payment')?.value || document.getElementById('co-payment')?.value || 'QRIS').trim();
 
       if (!name || !wa || !address) {
         setToast('Nama, No. WA, dan Alamat wajib diisi.');
@@ -1323,3 +1334,4 @@
   </script>
 </body>
 </html>
+```[cite: 2, 3]
