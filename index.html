@@ -180,7 +180,7 @@
       },
       Banner: {
         materials: ['Flexy'],
-        qtyLabel: 'Qty / Meter (M) *',
+        qtyLabel: 'Ukuran P x L (Meter) *',
         qtyUnit: 'Meter'
       },
       Poster: {
@@ -1095,9 +1095,16 @@
       const cetakEl = document.getElementById('cs-cetak');
       const bahanEl = document.getElementById('cs-bahan');
       const qtyLabelEl = document.getElementById('cs-qty-label');
+      const qtySingleWrap = document.getElementById('cs-qty-single-wrap');
+      const qtySingleInput = document.getElementById('cs-qty');
+      const bannerSizeWrap = document.getElementById('cs-banner-size-wrap');
+      const bannerPInput = document.getElementById('cs-banner-p');
+      const bannerLInput = document.getElementById('cs-banner-l');
       if (!cetakEl || !bahanEl) return;
 
+      const isBanner = cetakEl.value === 'Banner';
       const cfg = CUSTOM_PRINT_OPTIONS[cetakEl.value] || CUSTOM_PRINT_OPTIONS.Stiker;
+
       bahanEl.innerHTML = cfg.materials
         .map(m => `<option value="${esc(m)}">${esc(m)}</option>`)
         .join('');
@@ -1108,7 +1115,17 @@
         bahanEl.value = cfg.materials[0];
       }
 
-      if (qtyLabelEl) qtyLabelEl.textContent = cfg.qtyLabel;
+      if (qtyLabelEl) {
+        qtyLabelEl.textContent = isBanner ? 'Ukuran P x L (Meter) *' : cfg.qtyLabel;
+      }
+
+      if (qtySingleWrap && bannerSizeWrap) {
+        qtySingleWrap.classList.toggle('hidden', isBanner);
+        bannerSizeWrap.classList.toggle('hidden', !isBanner);
+      }
+      if (qtySingleInput) qtySingleInput.required = !isBanner;
+      if (bannerPInput) bannerPInput.required = isBanner;
+      if (bannerLInput) bannerLInput.required = isBanner;
     }
 
     function toggleDesignInfo() {
@@ -1127,20 +1144,30 @@
       const nama = document.getElementById('cs-nama').value.trim();
       const cetak = document.getElementById('cs-cetak').value;
       const bahan = document.getElementById('cs-bahan').value;
-      const qty = document.getElementById('cs-qty').value;
       const wa = document.getElementById('cs-wa').value.trim();
       const design = document.getElementById('cs-design').value;
+      const isBanner = cetak === 'Banner';
       const cfg = CUSTOM_PRINT_OPTIONS[cetak] || CUSTOM_PRINT_OPTIONS.Stiker;
       const designText = design === 'SUDAH'
         ? 'Sudah punya desain (kirim via Email/WA)'
         : 'Belum punya desain (minta dibantu buatkan)';
+
+      let qtyLine = '';
+      if (isBanner) {
+        const panjang = document.getElementById('cs-banner-p').value.trim();
+        const lebar = document.getElementById('cs-banner-l').value.trim();
+        qtyLine = `*Ukuran (P x L):* ${encodeURIComponent(panjang)}m x ${encodeURIComponent(lebar)}m`;
+      } else {
+        const qty = document.getElementById('cs-qty').value;
+        qtyLine = `*Qty (${cfg.qtyUnit}):* ${encodeURIComponent(qty)} ${encodeURIComponent(cfg.qtyUnit)}`;
+      }
 
       const msg =
         `Halo 2M SHOOP, saya mau tanya/order CUSTOM (${cetak}):%0A` +
         `*Nama:* ${encodeURIComponent(nama)}%0A` +
         `*Mau Cetak:* ${encodeURIComponent(cetak)}%0A` +
         `*Bahan:* ${encodeURIComponent(bahan)}%0A` +
-        `*Qty (${cfg.qtyUnit}):* ${encodeURIComponent(qty)} ${encodeURIComponent(cfg.qtyUnit)}%0A` +
+        `${qtyLine}%0A` +
         `*No. WA:* ${encodeURIComponent(wa)}%0A` +
         `*Status Desain:* ${encodeURIComponent(designText)}`;
 
@@ -1178,7 +1205,14 @@
               </div>
               <div>
                 <label id="cs-qty-label" class="block text-[11px] font-black uppercase mb-1">Qty / Lembar A3 *</label>
-                <input id="cs-qty" type="number" min="1" step="any" value="1" required class="w-full px-3 py-2.5 text-xs font-bold bg-paper manga-sm" />
+                <div id="cs-qty-single-wrap">
+                  <input id="cs-qty" type="number" min="1" step="any" value="1" required class="w-full px-3 py-2.5 text-xs font-bold bg-paper manga-sm" />
+                </div>
+                <div id="cs-banner-size-wrap" class="hidden flex items-center gap-1.5">
+                  <input id="cs-banner-p" type="number" min="0.1" step="any" placeholder="P (m)" class="w-full px-2.5 py-2.5 text-xs font-bold bg-paper manga-sm" />
+                  <span class="font-black text-xs text-ink shrink-0">×</span>
+                  <input id="cs-banner-l" type="number" min="0.1" step="any" placeholder="L (m)" class="w-full px-2.5 py-2.5 text-xs font-bold bg-paper manga-sm" />
+                </div>
               </div>
             </div>
 
