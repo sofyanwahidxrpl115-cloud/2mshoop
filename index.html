@@ -45,11 +45,22 @@
     .manga-btn {
       border: 2.5px solid #111827;
       box-shadow: 3px 3px 0px #111827;
-      transition: transform .1s ease, box-shadow .1s ease;
+      transition: transform .1s ease, box-shadow .1s ease, background-color .15s ease, color .15s ease;
     }
     .manga-btn:active {
       transform: translate(2px, 2px);
       box-shadow: 1px 1px 0px #111827;
+    }
+    .manga-logo-box {
+      border: 2.5px solid #111827;
+      box-shadow: 3px 3px 0px #111827;
+      transform: skewX(-6deg);
+    }
+    .nav-pill-active {
+      background-color: #FACC15;
+      color: #111827;
+      border: 2px solid #111827;
+      box-shadow: 2px 2px 0px #E60023;
     }
     .halftone-dark {
       background-color: #111827;
@@ -74,30 +85,38 @@
 </head>
 <body class="font-sans antialiased min-h-screen flex flex-col">
 
-  <header class="sticky top-0 z-40 bg-white border-b-[3px] border-ink">
+  <header class="sticky top-0 z-40 bg-paper/95 backdrop-blur border-b-[3px] border-ink shadow-[0_4px_0_rgba(17,24,39,0.12)]">
+    <div class="h-1.5 w-full bg-gradient-to-r from-brand via-mangaYellow to-ink"></div>
+
     <div class="max-w-3xl mx-auto px-4 py-3 flex items-center gap-3">
-      <a href="#/" class="flex items-center gap-2 shrink-0">
-        <div class="w-9 h-9 bg-brand text-white font-manga text-xl flex items-center justify-center manga-sm -rotate-3">2M</div>
-        <span class="font-manga text-2xl text-brand tracking-wider leading-none hidden sm:block">2M SHOOP</span>
+      <a href="#/" class="flex items-center gap-2 shrink-0 group">
+        <div class="manga-logo-box bg-brand text-white px-2.5 py-1 flex items-center gap-1.5 group-hover:bg-ink transition-colors">
+          <span class="font-manga text-2xl tracking-wider leading-none text-mangaYellow">2M</span>
+          <span class="font-manga text-xl tracking-wide leading-none hidden sm:inline">SHOOP</span>
+        </div>
+        <span class="hidden md:inline-block text-[9px] font-black uppercase bg-mangaYellow text-ink px-1.5 py-0.5 border border-ink -rotate-2">
+          CUSTOM
+        </span>
       </a>
 
-      <div class="flex-1">
+      <div class="flex-1 relative">
+        <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs text-gray-500">🔍</span>
         <input id="global-search" type="text" oninput="handleSearch(this.value)" placeholder="Cari stiker, hologram, vinyl..."
-          class="w-full px-3 py-1.5 text-xs font-semibold bg-paper manga-sm focus:outline-none focus:ring-2 focus:ring-brand" />
+          class="w-full pl-8 pr-3 py-1.5 text-xs font-semibold bg-white manga-sm focus:outline-none focus:border-brand focus:shadow-[3px_3px_0px_#E60023]" />
       </div>
 
-      <a href="#/keranjang" class="relative manga-btn bg-white px-2.5 py-1.5 text-sm shrink-0" title="Keranjang">
+      <a href="#/keranjang" class="relative manga-btn bg-white hover:bg-mangaYellow px-3 py-1.5 text-sm shrink-0" title="Keranjang">
         🛒
-        <span id="nav-cart-badge" class="absolute -top-2 -right-2 bg-brand text-white text-[10px] font-black px-1.5 py-0.5 border border-ink leading-none">0</span>
+        <span id="nav-cart-badge" class="absolute -top-2 -right-2 bg-brand text-white text-[10px] font-black px-1.5 py-0.5 border-2 border-ink leading-none">0</span>
       </a>
     </div>
 
-    <nav class="bg-ink text-white text-[11px] font-black uppercase tracking-wider">
-      <div id="main-navbar" class="max-w-3xl mx-auto px-4 flex items-center gap-5 overflow-x-auto py-2 whitespace-nowrap">
-        <a href="#/" data-nav="home" class="nav-link transition-colors hover:text-mangaYellow">Beranda</a>
-        <a href="#/custom" data-nav="custom" class="nav-link transition-colors hover:text-mangaYellow">Custom Sticker</a>
-        <a href="#/keranjang" data-nav="keranjang" class="nav-link transition-colors hover:text-mangaYellow">Keranjang</a>
-        <a href="#/pesanan" data-nav="pesanan" class="nav-link transition-colors hover:text-mangaYellow">Pesanan</a>
+    <nav class="bg-ink text-white text-[11px] font-black uppercase tracking-wider border-t-2 border-ink">
+      <div id="main-navbar" class="max-w-3xl mx-auto px-4 flex items-center gap-2 sm:gap-3 overflow-x-auto py-2 whitespace-nowrap">
+        <a href="#/" data-nav="home" class="nav-link px-3 py-1 rounded-none transition-all hover:text-mangaYellow">Beranda</a>
+        <a href="#/custom" data-nav="custom" class="nav-link px-3 py-1 rounded-none transition-all hover:text-mangaYellow">Custom Sticker</a>
+        <a href="#/keranjang" data-nav="keranjang" class="nav-link px-3 py-1 rounded-none transition-all hover:text-mangaYellow">Keranjang</a>
+        <a href="#/pesanan" data-nav="pesanan" class="nav-link px-3 py-1 rounded-none transition-all hover:text-mangaYellow">Pesanan</a>
       </div>
     </nav>
   </header>
@@ -1315,10 +1334,7 @@
 
       document.querySelectorAll('#main-navbar .nav-link').forEach(link => {
         const isActive = link.dataset.nav === activeKey;
-        link.classList.toggle('text-mangaYellow', isActive);
-        link.classList.toggle('underline', isActive);
-        link.classList.toggle('decoration-2', isActive);
-        link.classList.toggle('underline-offset-4', isActive);
+        link.classList.toggle('nav-pill-active', isActive);
         link.classList.toggle('text-white', !isActive);
       });
     }
@@ -1357,4 +1373,4 @@
   </script>
 </body>
 </html>
-```[cite: 2, 3, 5]
+```[cite: 2, 3, 5, 6]
