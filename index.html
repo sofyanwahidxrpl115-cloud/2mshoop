@@ -172,6 +172,24 @@
       }
     ];
 
+    const CUSTOM_PRINT_OPTIONS = {
+      Stiker: {
+        materials: ['Vinyl', 'Chromo', 'Hologram'],
+        qtyLabel: 'Qty / Lembar A3 *',
+        qtyUnit: 'Lembar A3'
+      },
+      Banner: {
+        materials: ['Flexy'],
+        qtyLabel: 'Qty / Meter (M) *',
+        qtyUnit: 'Meter'
+      },
+      Poster: {
+        materials: ['Art Cartoon', 'Ivory', 'HVS'],
+        qtyLabel: 'Qty / Lembar *',
+        qtyUnit: 'Lembar'
+      }
+    };
+
     const TIMELINE_STEPS = [
       'Pesanan Dibuat',
       'Pembayaran Berhasil',
@@ -1073,6 +1091,26 @@
       `;
     }
 
+    function syncCustomPrintOptions(preferredMaterial = '') {
+      const cetakEl = document.getElementById('cs-cetak');
+      const bahanEl = document.getElementById('cs-bahan');
+      const qtyLabelEl = document.getElementById('cs-qty-label');
+      if (!cetakEl || !bahanEl) return;
+
+      const cfg = CUSTOM_PRINT_OPTIONS[cetakEl.value] || CUSTOM_PRINT_OPTIONS.Stiker;
+      bahanEl.innerHTML = cfg.materials
+        .map(m => `<option value="${esc(m)}">${esc(m)}</option>`)
+        .join('');
+
+      if (preferredMaterial && cfg.materials.includes(preferredMaterial)) {
+        bahanEl.value = preferredMaterial;
+      } else {
+        bahanEl.value = cfg.materials[0];
+      }
+
+      if (qtyLabelEl) qtyLabelEl.textContent = cfg.qtyLabel;
+    }
+
     function toggleDesignInfo() {
       const val = document.getElementById('cs-design').value;
       const box = document.getElementById('cs-design-info');
@@ -1092,16 +1130,17 @@
       const qty = document.getElementById('cs-qty').value;
       const wa = document.getElementById('cs-wa').value.trim();
       const design = document.getElementById('cs-design').value;
+      const cfg = CUSTOM_PRINT_OPTIONS[cetak] || CUSTOM_PRINT_OPTIONS.Stiker;
       const designText = design === 'SUDAH'
         ? 'Sudah punya desain (kirim via Email/WA)'
         : 'Belum punya desain (minta dibantu buatkan)';
 
       const msg =
-        `Halo 2M SHOOP, saya mau tanya/order CUSTOM STICKER:%0A` +
+        `Halo 2M SHOOP, saya mau tanya/order CUSTOM (${cetak}):%0A` +
         `*Nama:* ${encodeURIComponent(nama)}%0A` +
         `*Mau Cetak:* ${encodeURIComponent(cetak)}%0A` +
         `*Bahan:* ${encodeURIComponent(bahan)}%0A` +
-        `*Qty (Lembar A3):* ${encodeURIComponent(qty)} Lembar%0A` +
+        `*Qty (${cfg.qtyUnit}):* ${encodeURIComponent(qty)} ${encodeURIComponent(cfg.qtyUnit)}%0A` +
         `*No. WA:* ${encodeURIComponent(wa)}%0A` +
         `*Status Desain:* ${encodeURIComponent(designText)}`;
 
@@ -1111,7 +1150,7 @@
     function renderCustom() {
       document.getElementById('app').innerHTML = `
         <div class="space-y-4">
-          <h1 class="font-manga text-3xl">CUSTOM STICKER & BANNER</h1>
+          <h1 class="font-manga text-3xl">CUSTOM STIKER, BANNER & POSTER</h1>
           <form onsubmit="submitCustomStickerWA(event)" class="manga-panel p-5 space-y-4">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
@@ -1127,23 +1166,19 @@
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <label class="block text-[11px] font-black uppercase mb-1">Mau Cetak Apa? *</label>
-                <select id="cs-cetak" class="w-full px-3 py-2.5 text-xs font-bold bg-paper manga-sm">
-                  <option value="Sticker">Sticker</option>
+                <select id="cs-cetak" onchange="syncCustomPrintOptions()" class="w-full px-3 py-2.5 text-xs font-bold bg-paper manga-sm">
+                  <option value="Stiker">Stiker</option>
                   <option value="Banner">Banner</option>
+                  <option value="Poster">Poster</option>
                 </select>
               </div>
               <div>
                 <label class="block text-[11px] font-black uppercase mb-1">Pilih Bahan *</label>
-                <select id="cs-bahan" class="w-full px-3 py-2.5 text-xs font-bold bg-paper manga-sm">
-                  <option value="Vinyl">Vinyl</option>
-                  <option value="Hologram">Hologram</option>
-                  <option value="Chromo">Chromo</option>
-                  <option value="Silver">Silver</option>
-                </select>
+                <select id="cs-bahan" class="w-full px-3 py-2.5 text-xs font-bold bg-paper manga-sm"></select>
               </div>
               <div>
-                <label class="block text-[11px] font-black uppercase mb-1">Qty / Lembar A3 *</label>
-                <input id="cs-qty" type="number" min="1" value="1" required class="w-full px-3 py-2.5 text-xs font-bold bg-paper manga-sm" />
+                <label id="cs-qty-label" class="block text-[11px] font-black uppercase mb-1">Qty / Lembar A3 *</label>
+                <input id="cs-qty" type="number" min="1" step="any" value="1" required class="w-full px-3 py-2.5 text-xs font-bold bg-paper manga-sm" />
               </div>
             </div>
 
@@ -1164,6 +1199,7 @@
           </form>
         </div>
       `;
+      syncCustomPrintOptions();
     }
 
     function updateActiveNav() {
