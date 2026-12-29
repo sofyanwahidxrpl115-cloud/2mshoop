@@ -111,6 +111,8 @@
   <script>
     let WA_NUMBER = '6285875274929';
     let EMAIL_TOKO = 'mondarmandirshoop@gmail.com';
+    const WORKSHOP_MAPS_URL = 'https://maps.app.goo.gl/1dwXX6ZDofT72hah9';
+    const WORKSHOP_SHIPPING_VALUE = 'Ambil di Workshop (Gratis)';
     const SHEETS_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbx4CsnqvNbrI1b9d5MJ2pAJ9GKVJokKIEO5XBkoHELDQXgb1wEIq1sacWbbHmyvJwJ14A/exec';
 
     const STORAGE_PRODUCTS = '2m_shoop_html_products_v1';
@@ -775,6 +777,31 @@
       return '';
     }
 
+    function renderWorkshopInfoBox(shippingValue) {
+      const isWorkshop = shippingValue === WORKSHOP_SHIPPING_VALUE;
+      return `
+        <div id="co-workshop-info" class="${isWorkshop ? '' : 'hidden '}border-[3px] border-ink bg-mangaYellow/35 p-3.5 text-xs space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="font-black uppercase text-ink">📍 Alamat Penjual (Workshop 2M SHOOP)</span>
+            <a href="${esc(WORKSHOP_MAPS_URL)}" target="_blank" rel="noopener noreferrer"
+              class="manga-btn bg-ink text-mangaYellow px-3 py-1 text-[11px] font-black uppercase">
+              Buka Google Maps ↗
+            </a>
+          </div>
+          <p class="font-semibold text-ink/90 leading-relaxed">
+            Pengambilan langsung di workshop setelah konfirmasi admin. Klik tombol di atas untuk membuka lokasi di Google Maps.
+          </p>
+        </div>
+      `;
+    }
+
+    function toggleWorkshopInfo() {
+      const shippingEl = document.getElementById('co-shipping');
+      const boxEl = document.getElementById('co-workshop-info');
+      if (!shippingEl || !boxEl) return;
+      boxEl.classList.toggle('hidden', shippingEl.value !== WORKSHOP_SHIPPING_VALUE);
+    }
+
     function renderCheckout() {
       const subtotal = (state.cart || []).reduce((s, i) => s + (Number(i.price || 0) * Number(i.qty || 1)), 0);
       const appEl = document.getElementById('app');
@@ -790,6 +817,7 @@
       }
 
       const draft = state.checkoutDraft || {};
+      const selectedShipping = draft.shipping || WORKSHOP_SHIPPING_VALUE;
       appEl.innerHTML = `
         <div class="space-y-4">
           ${renderToast()}
@@ -814,10 +842,10 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label class="block text-[11px] font-black uppercase mb-1">Pilih Pengiriman *</label>
-                <select id="co-shipping" name="shipping" class="w-full px-3 py-2.5 text-xs font-bold bg-paper manga-sm">
-                  <option value="Ambil di Workshop (Gratis)" ${draft.shipping === 'Ambil di Workshop (Gratis)' ? 'selected' : ''}>Ambil di Workshop (Gratis)</option>
-                  <option value="COD Tengah Tengah (Kena Biaya)" ${draft.shipping === 'COD Tengah Tengah (Kena Biaya)' ? 'selected' : ''}>COD Tengah Tengah (Kena Biaya)</option>
-                  <option value="Kirim - Kirim" ${draft.shipping === 'Kirim - Kirim' ? 'selected' : ''}>Kirim - Kirim</option>
+                <select id="co-shipping" name="shipping" onchange="toggleWorkshopInfo()" class="w-full px-3 py-2.5 text-xs font-bold bg-paper manga-sm">
+                  <option value="Ambil di Workshop (Gratis)" ${selectedShipping === 'Ambil di Workshop (Gratis)' ? 'selected' : ''}>Ambil di Workshop (Gratis)</option>
+                  <option value="COD Tengah Tengah (Kena Biaya)" ${selectedShipping === 'COD Tengah Tengah (Kena Biaya)' ? 'selected' : ''}>COD Tengah Tengah (Kena Biaya)</option>
+                  <option value="Kirim - Kirim" ${selectedShipping === 'Kirim - Kirim' ? 'selected' : ''}>Kirim - Kirim</option>
                 </select>
               </div>
               <div>
@@ -829,6 +857,8 @@
                 </select>
               </div>
             </div>
+
+            ${renderWorkshopInfoBox(selectedShipping)}
 
             <div class="border-2 border-ink bg-paper p-3 text-xs space-y-1">
               <p class="font-black uppercase">Ringkasan Item (${state.cart.length}):</p>
@@ -844,6 +874,7 @@
           </form>
         </div>
       `;
+      toggleWorkshopInfo();
     }
 
     async function submitCheckout(e) {
@@ -853,8 +884,9 @@
       const form = e.currentTarget || document.getElementById('checkout-form');
       const name = (form?.querySelector('#co-nama')?.value || document.getElementById('co-nama')?.value || '').trim();
       const wa = (form?.querySelector('#co-wa')?.value || document.getElementById('co-wa')?.value || '').trim();
-      const address = (form?.querySelector('#co-alamat')?.value || document.getElementById('co-alamat')?.value || '').trim();
-      const shipping = (form?.querySelector('#co-shipping')?.value || document.getElementById('co-shipping')?.value || 'Ambil di Workshop (Gratis)').trim();
+      const shipping = (form?.querySelector('#co-shipping')?.value || document.getElementById('co-shipping')?.value || WORKSHOP_SHIPPING_VALUE).trim();
+      const rawAddress = (form?.querySelector('#co-alamat')?.value || document.getElementById('co-alamat')?.value || '').trim();
+      const address = rawAddress || (shipping === WORKSHOP_SHIPPING_VALUE ? 'Ambil di Workshop' : '');
       const payment = (form?.querySelector('#co-payment')?.value || document.getElementById('co-payment')?.value || 'QRIS').trim();
 
       if (!name || !wa || !address) {
@@ -862,7 +894,7 @@
         return;
       }
 
-      state.checkoutDraft = { name, wa, address, shipping, payment };
+      state.checkoutDraft = { name, wa, address: rawAddress, shipping, payment };
       state.submittingCheckout = true;
       renderCheckout();
 
