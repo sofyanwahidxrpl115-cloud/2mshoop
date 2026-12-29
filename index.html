@@ -800,12 +800,34 @@
       const boxEl = document.getElementById('co-workshop-info');
       const paymentWrapEl = document.getElementById('co-payment-wrap');
       const paymentSelectEl = document.getElementById('co-payment');
+      const addressWrapEl = document.getElementById('co-address-wrap');
+      const addressInputEl = document.getElementById('co-alamat');
+      const addressLabelEl = document.getElementById('co-alamat-label');
+      const shippingGridEl = document.getElementById('co-shipping-grid');
       if (!shippingEl) return;
 
-      const isWorkshop = shippingEl.value === WORKSHOP_SHIPPING_VALUE;
+      const shippingVal = shippingEl.value;
+      const isWorkshop = shippingVal === WORKSHOP_SHIPPING_VALUE;
+      const isCod = shippingVal === 'COD Tengah Tengah (Kena Biaya)';
+
+      if (shippingGridEl) {
+        shippingGridEl.classList.toggle('sm:grid-cols-1', isWorkshop);
+        shippingGridEl.classList.toggle('sm:grid-cols-2', !isWorkshop);
+      }
       if (boxEl) boxEl.classList.toggle('hidden', !isWorkshop);
       if (paymentWrapEl) paymentWrapEl.classList.toggle('hidden', isWorkshop);
       if (paymentSelectEl) paymentSelectEl.required = !isWorkshop;
+
+      if (addressWrapEl) addressWrapEl.classList.toggle('hidden', isWorkshop);
+      if (addressInputEl) {
+        addressInputEl.required = !isWorkshop;
+        addressInputEl.placeholder = isCod
+          ? 'Tulis patokan / titik lokasi COD tengah-tengah...'
+          : 'Alamat lengkap pengiriman (jalan, nomor rumah, RT/RW, kecamatan, kota)...';
+      }
+      if (addressLabelEl) {
+        addressLabelEl.textContent = isCod ? 'Titik / Patokan Lokasi COD *' : 'Alamat Pengiriman *';
+      }
     }
 
     function renderCheckout() {
@@ -825,6 +847,7 @@
       const draft = state.checkoutDraft || {};
       const selectedShipping = draft.shipping || WORKSHOP_SHIPPING_VALUE;
       const isWorkshop = selectedShipping === WORKSHOP_SHIPPING_VALUE;
+      const isCod = selectedShipping === 'COD Tengah Tengah (Kena Biaya)';
 
       appEl.innerHTML = `
         <div class="space-y-4">
@@ -842,12 +865,7 @@
               </div>
             </div>
 
-            <div>
-              <label class="block text-[11px] font-black uppercase mb-1">Alamat *</label>
-              <textarea id="co-alamat" name="alamat" rows="2" required placeholder="Alamat lengkap pengiriman..." class="w-full px-3 py-2.5 text-xs font-semibold bg-paper manga-sm">${esc(draft.address || '')}</textarea>
-            </div>
-
-            <div class="grid grid-cols-1 ${isWorkshop ? 'sm:grid-cols-1' : 'sm:grid-cols-2'} gap-3">
+            <div id="co-shipping-grid" class="grid grid-cols-1 ${isWorkshop ? 'sm:grid-cols-1' : 'sm:grid-cols-2'} gap-3">
               <div>
                 <label class="block text-[11px] font-black uppercase mb-1">Pilih Pengiriman *</label>
                 <select id="co-shipping" name="shipping" onchange="toggleCheckoutShippingUI()" class="w-full px-3 py-2.5 text-xs font-bold bg-paper manga-sm">
@@ -864,6 +882,11 @@
                   <option value="Transfer" ${draft.payment === 'Transfer' ? 'selected' : ''}>Transfer</option>
                 </select>
               </div>
+            </div>
+
+            <div id="co-address-wrap" class="${isWorkshop ? 'hidden' : ''}">
+              <label id="co-alamat-label" class="block text-[11px] font-black uppercase mb-1">${isCod ? 'Titik / Patokan Lokasi COD *' : 'Alamat Pengiriman *'}</label>
+              <textarea id="co-alamat" name="alamat" rows="2" ${isWorkshop ? '' : 'required'} placeholder="${isCod ? 'Tulis patokan / titik lokasi COD tengah-tengah...' : 'Alamat lengkap pengiriman (jalan, nomor rumah, RT/RW, kecamatan, kota)...'}" class="w-full px-3 py-2.5 text-xs font-semibold bg-paper manga-sm">${esc(draft.address || '')}</textarea>
             </div>
 
             ${renderWorkshopInfoBox(selectedShipping)}
@@ -895,13 +918,13 @@
       const shipping = (form?.querySelector('#co-shipping')?.value || document.getElementById('co-shipping')?.value || WORKSHOP_SHIPPING_VALUE).trim();
       const isWorkshop = shipping === WORKSHOP_SHIPPING_VALUE;
       const rawAddress = (form?.querySelector('#co-alamat')?.value || document.getElementById('co-alamat')?.value || '').trim();
-      const address = rawAddress || (isWorkshop ? 'Ambil di Workshop' : '');
+      const address = isWorkshop ? 'Ambil di Workshop' : rawAddress;
       const payment = isWorkshop
         ? 'Bayar di Workshop'
         : (form?.querySelector('#co-payment')?.value || document.getElementById('co-payment')?.value || 'QRIS').trim();
 
-      if (!name || !wa || !address) {
-        setToast('Nama, No. WA, dan Alamat wajib diisi.');
+      if (!name || !wa || (!isWorkshop && !address)) {
+        setToast(isWorkshop ? 'Nama dan No. WA wajib diisi.' : 'Nama, No. WA, dan Alamat wajib diisi.');
         return;
       }
 
@@ -1334,4 +1357,4 @@
   </script>
 </body>
 </html>
-```[cite: 2, 3]
+```[cite: 2, 3, 5]
